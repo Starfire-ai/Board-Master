@@ -14,7 +14,8 @@ create policy "tournaments_permanent_users_only_insert" on public.tournaments
   as restrictive for insert to authenticated
   with check (((select auth.jwt())->>'is_anonymous')::boolean is false);
 
-drop policy if exists "tournaments_permanent_users_only_update" on public.tournaments
+drop policy if exists "tournaments_permanent_users_only_update" on public.tournaments;
+create policy "tournaments_permanent_users_only_update" on public.tournaments
   as restrictive for update to authenticated
   using (((select auth.jwt())->>'is_anonymous')::boolean is false)
   with check (((select auth.jwt())->>'is_anonymous')::boolean is false);
