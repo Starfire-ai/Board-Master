@@ -15,27 +15,40 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF101713)
 private val Panel = Color(0xFF1B2821)
 private val Paper = Color(0xFFEDE9DC)
 private val Muted = Color(0xFF9EAA9F)
 private val Brass = Color(0xFFC5A66A)
+private val authRepository = BoardMasterAuthRepository()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,50 +68,203 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES }
+
 @Composable
 private fun BoardMasterRoot() {
-    var selected by remember { mutableStateOf<String?>(null) }
+    var screen by remember { mutableStateOf(Screen.WELCOME) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var userId by remember { mutableStateOf<String?>(null) }
+    var guest by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var selectedGame by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val restoredId = runCatching { authRepository.currentUserId() }.getOrNull()
+        if (restoredId != null) {
+            userId = restoredId
+            screen = Screen.GAMES
+        }
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("BOARDMASTER", color = Brass, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text("The strategy room.", color = Paper, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when (screen) {
+                            Screen.WELCOME -> "The strategy room."
+                            Screen.CREATE_ACCOUNT -> "Create your account."
+                            Screen.SIGN_IN -> "Welcome back."
+                            Screen.GAMES -> "Choose your game."
+                        },
+                        color = Paper, fontSize = 27.sp, fontWeight = FontWeight.SemiBold
+                    )
                 }
-                Text("GUEST", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (screen == Screen.GAMES) {
+                    Text(if (guest) "GUEST" else "PLAYER", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
             }
-            Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selected = "Chess" }
-            GameTile("Draughts", "Captures, kings and variants", "◈") { selected = "Draughts" }
-            GameTile("Go", "Territory and influence", "碁") { selected = "Go" }
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                selected?.let { "$it selected — game engine and match setup are the next implementation stage." }
-                    ?: "Offline-first · Guest access · Three strategy games",
-                color = Muted,
-                fontSize = 12.sp
-            )
+
+            when (screen) {
+                Screen.WELCOME -> {
+                    Text("Play first. Create an account when you need online features.", color = Muted, fontSize = 14.sp)
+                    PrimaryAction("Continue as Guest", busy) {
+                        scope.launch {
+                            busy = true
+                            notice = null
+                            runCatching { authRepository.continueAsGuest() }
+                                .onSuccess {
+                                    userId = it
+                                    guest = true
+                                    screen = Screen.GAMES
+                                }
+                                .onFailure { notice = friendlyError(it) }
+                            busy = false
+                        }
+                    }
+                    SecondaryAction("Create Account") { screen = Screen.CREATE_ACCOUNT; notice = null }
+                    SecondaryAction("Sign In") { screen = Screen.SIGN_IN; notice = null }
+                }
+                Screen.CREATE_ACCOUNT, Screen.SIGN_IN -> {
+                    Text(
+                        if (screen == Screen.CREATE_ACCOUNT)
+                            "Use an email address and a password. Guest progress is retained when you create an account from a guest session."
+                        else "Sign in to continue with your existing BoardMaster account.",
+                        color = Muted, fontSize = 13.sp
+                    )
+                    OutlinedTextField(
+                        value = email, onValueChange = { email = it },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Email") },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        colors = fieldColors()
+                    )
+                    OutlinedTextField(
+                        value = password, onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Password") },
+                        singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        colors = fieldColors()
+                    )
+                    PrimaryAction(if (screen == Screen.CREATE_ACCOUNT) "Create Account" else "Sign In", busy) {
+                        if (email.isBlank() || password.length < 6) {
+                            notice = "Enter a valid email and a password of at least 6 characters."
+                        } else {
+                            scope.launch {
+                                busy = true
+                                notice = null
+                                if (screen == Screen.CREATE_ACCOUNT) {
+                                    runCatching { authRepository.createAccount(email, password) }
+                                        .onSuccess { result ->
+                                            userId = result.userId ?: userId
+                                            guest = false
+                                            notice = result.message
+                                            if (result.userId != null) screen = Screen.GAMES
+                                        }
+                                        .onFailure { notice = friendlyError(it) }
+                                } else {
+                                    runCatching { authRepository.signIn(email, password) }
+                                        .onSuccess {
+                                            userId = it
+                                            guest = false
+                                            screen = Screen.GAMES
+                                            password = ""
+                                        }
+                                        .onFailure { notice = friendlyError(it) }
+                                }
+                                busy = false
+                            }
+                        }
+                    }
+                    SecondaryAction("Back") { screen = if (userId != null) Screen.GAMES else Screen.WELCOME; notice = null }
+                }
+                Screen.GAMES -> {
+                    Text("Signed in as " + if (guest) "guest" else "registered player", color = Muted, fontSize = 13.sp)
+                    Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess" }
+                    GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts" }
+                    GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go" }
+                    selectedGame?.let { Text(it + " is selected. Its playable game engine is still under development.", color = Brass, fontSize = 12.sp) }
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (guest) SecondaryAction("Create an account and keep this guest identity") {
+                        screen = Screen.CREATE_ACCOUNT
+                        notice = null
+                    }
+                    SecondaryAction("Sign Out") {
+                        scope.launch {
+                            busy = true
+                            runCatching { authRepository.signOut() }
+                                .onSuccess {
+                                    userId = null
+                                    guest = false
+                                    selectedGame = null
+                                    screen = Screen.WELCOME
+                                }
+                                .onFailure { notice = friendlyError(it) }
+                            busy = false
+                        }
+                    }
+                }
+            }
+
+            notice?.let { Text(it, color = Brass, fontSize = 12.sp) }
+            if (busy) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    CircularProgressIndicator(color = Brass)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Paper,
+    unfocusedTextColor = Paper,
+    focusedBorderColor = Brass,
+    unfocusedBorderColor = Muted,
+    focusedLabelColor = Brass,
+    unfocusedLabelColor = Muted,
+    cursorColor = Brass
+)
+
+@Composable
+private fun PrimaryAction(label: String, busy: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth().height(54.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Brass, contentColor = Ink)
+    ) {
+        Text(label, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun SecondaryAction(label: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text(label, color = Paper)
     }
 }
 
 @Composable
 private fun GameTile(title: String, subtitle: String, mark: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Panel, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
-            .padding(20.dp),
+        modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Box(
-            modifier = Modifier
-                .background(Color(0xFF29392F), RoundedCornerShape(14.dp))
+            modifier = Modifier.background(Color(0xFF29392F), RoundedCornerShape(14.dp))
                 .padding(horizontal = 17.dp, vertical = 14.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -110,5 +276,16 @@ private fun GameTile(title: String, subtitle: String, mark: String, onClick: () 
             Text(subtitle, color = Muted, fontSize = 12.sp)
         }
         Text("›", color = Brass, fontSize = 26.sp)
+    }
+}
+
+private fun friendlyError(error: Throwable): String {
+    val message = error.message.orEmpty()
+    return when {
+        message.contains("invalid login", ignoreCase = true) -> "Email or password is incorrect."
+        message.contains("already registered", ignoreCase = true) -> "That email is already registered. Sign in instead."
+        message.contains("network", ignoreCase = true) -> "Network error. Check your internet connection and try again."
+        message.isNotBlank() -> message.take(180)
+        else -> "Something went wrong. Please try again."
     }
 }
