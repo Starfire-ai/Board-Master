@@ -2,6 +2,7 @@ package com.boardmaster.app
 
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 
 object BoardMasterSupabase {
