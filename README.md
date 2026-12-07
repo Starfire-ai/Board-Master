@@ -1,1 +1,50 @@
-# Board-Master
+# BoardMaster — Android-first board-game platform
+
+BoardMaster is being built as a full Android application with two release deliverables: an installable APK and a Play-ready Android App Bundle (AAB).
+
+## Product scope
+
+- Three independent game environments: Chess, Draughts/Checkers, and Go.
+- Correct rules engines, legal move validation, clocks, replay, analysis, settings, themes and game history.
+- Chess variants, researched international/regional draughts rulesets, and Go board sizes/rulesets.
+- Game-specific AI adapters (Stockfish, KataGo, and a verified draughts engine) with honest capability reporting.
+- Guest-first optional registration; offline play, local persistence and guest-to-account upgrade.
+- Online casual/ranked games, matchmaking, friends, invitations, private rooms, spectators, reconnect handling and ratings.
+- Separate Chess, Draughts and Go academies, lessons, exercises and puzzles.
+- Profiles, statistics, achievements, PGN/FEN, SGF and draughts replay/import-export where supported.
+- Swiss, round-robin, single-elimination and double-elimination tournaments.
+- Admin tools with server-enforced permissions, moderation, reports and operational monitoring.
+- Offline-first design, secure cloud sync and recovery.
+
+## Current state — read before relying on this repository
+
+The repository was initially empty apart from this README. A previously supplied Android ZIP is only a prototype: basic local Chess, English Draughts and 9x9 Go. It does not implement the full product scope above. No full-feature release APK/AAB has been built or verified. Features must not be presented as complete until implemented and tested.
+
+## Architecture direction
+
+Android-native Kotlin/Jetpack Compose is the target implementation. Keep game rules, AI adapters, local persistence, UI and backend services separate. Each game has its own domain model and test suite. Supabase/PostgreSQL is the planned account and online-services backend; online match state and results must be validated server-side. Never put a Supabase service-role secret in the Android app.
+
+## Setup blockers requiring account-owner action
+
+### Supabase
+
+The connected Supabase organization currently refuses creation of a third free project because it has reached its project limit. Existing projects include EduMind (active) and Yuris AI (inactive). Do not repurpose or pause either project without the owner's explicit decision. The owner must either upgrade the Supabase plan or pause/delete an existing project in the Supabase dashboard, then create a dedicated project named `BoardMaster`. A nearby supported region such as `eu-west-1` was selected for the attempted creation.
+
+When the project exists, configure its URL and publishable key as app configuration. Keep all privileged keys server-side.
+
+### Android release signing
+
+A release APK/AAB requires a keystore. Generate one once, keep a secure offline backup, and add the keystore and passwords as GitHub Actions secrets. Never commit the keystore or passwords. Losing the signing key can prevent future updates to the same Play app.
+
+### Google Play
+
+The owner must create/verify a Google Play Console developer account, complete any identity/payment steps, accept applicable declarations, and upload the signed AAB. Store listing, privacy policy, data-safety declarations, content rating and testing-track requirements must be completed by the owner.
+
+## Delivery rules
+
+1. Implement the standard game rules and prove them with automated tests before enabling advanced variants.
+2. Do not use decorative buttons or mock data to imply a feature works.
+3. Keep unsupported engine/game-mode combinations visibly unavailable.
+4. Verify offline behavior, device performance, reconnect handling and permissions.
+5. Produce both APK and AAB from a reproducible CI workflow.
+6. Report build/test results accurately; never claim an artifact exists until it has been generated and checked.
