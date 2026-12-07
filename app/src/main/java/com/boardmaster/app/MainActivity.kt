@@ -136,7 +136,7 @@ private fun BoardMasterRoot() {
                 Screen.CREATE_ACCOUNT, Screen.SIGN_IN -> {
                     Text(
                         if (screen == Screen.CREATE_ACCOUNT)
-                            "Use an email address and a password. Guest progress is retained when you create an account from a guest session."
+                            "Use an email address and a password. If you started as a guest, BoardMaster upgrades that same account identity."
                         else "Sign in to continue with your existing BoardMaster account.",
                         color = Muted, fontSize = 13.sp
                     )
