@@ -18,7 +18,7 @@ BoardMaster is being built as a full Android application with two release delive
 
 ## Current state — read before relying on this repository
 
-The repository was initially empty apart from this README. A previously supplied Android ZIP is only a prototype: basic local Chess, English Draughts and 9x9 Go. It does not implement the full product scope above. No full-feature release APK/AAB has been built or verified. Features must not be presented as complete until implemented and tested.
+The repository now contains a native Android/Compose foundation, a CI build workflow, a documented implementation plan, and a live Supabase project with the first database schema and row-level security policies. A previously supplied Android ZIP is only a prototype: basic local Chess, English Draughts and 9x9 Go. The native Android app is still a selection-shell prototype; the three game engines, AI, full auth flow, online multiplayer, academies and tournament operations are not yet implemented. No full-feature release APK/AAB has been built or verified. Features must not be presented as complete until implemented and tested.
 
 ## Architecture direction
 
@@ -28,9 +28,7 @@ Android-native Kotlin/Jetpack Compose is the target implementation. Keep game ru
 
 ### Supabase
 
-The connected Supabase organization currently refuses creation of a third free project because it has reached its project limit. Existing projects include EduMind (active) and Yuris AI (inactive). Do not repurpose or pause either project without the owner's explicit decision. The owner must either upgrade the Supabase plan or pause/delete an existing project in the Supabase dashboard, then create a dedicated project named `BoardMaster`. A nearby supported region such as `eu-west-1` was selected for the attempted creation.
-
-When the project exists, configure its URL and publishable key as app configuration. Keep all privileged keys server-side.
+Dedicated Supabase project `Board Master` is now active in `eu-west-1` (`pfpsbuzwddiihwegoypj`). Its first schema migration is applied and verified. See `docs/SUPABASE_SETUP.md` for required dashboard settings. The project URL and publishable key are intended for client configuration; never put a service-role or secret key in the Android app.
 
 ### Android release signing
 
