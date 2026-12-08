@@ -20,6 +20,7 @@ data class DraughtsRuleset(
     val menCaptureBackward: Boolean,
     val flyingKings: Boolean,
     val maximumCapture: Boolean,
+    val maximumKingsOnTie: Boolean = false,
     val promotionStopsSequence: Boolean = true,
     val promoteImmediatelyDuringCapture: Boolean = false
 ) {
@@ -49,6 +50,7 @@ object DraughtsVariants {
         menCaptureBackward = true,
         flyingKings = true,
         maximumCapture = true,
+        maximumKingsOnTie = true,
         promotionStopsSequence = false
     )
 }
@@ -98,7 +100,11 @@ object DraughtsEngine {
         if (captures.isNotEmpty()) {
             return if (rules.maximumCapture) {
                 val maximum = captures.maxOf { it.captured.size }
-                captures.filter { it.captured.size == maximum }
+                val longest = captures.filter { it.captured.size == maximum }
+                if (rules.maximumKingsOnTie) {
+                    val maximumKings = longest.maxOf { move -> move.captured.count { position.board[it].isUpperCase() } }
+                    longest.filter { move -> move.captured.count { position.board[it].isUpperCase() } == maximumKings }
+                } else longest
             } else captures
         }
 
