@@ -146,7 +146,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                             val stone = position.board[point]
                             Box(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clickable(enabled = if (gameOver) stone != 0 else !waitingForAgreement && stone == 0) {
+                                    .clickable(enabled = if (gameOver) resignedBy == null && stone != 0 else !waitingForAgreement && stone == 0) {
                                         if (gameOver) {
                                             val group = GoEngine.groupStones(position, point)
                                             deadMarks = if (point in deadMarks) deadMarks - group else deadMarks + group
@@ -196,7 +196,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 }) { Text("Resume play", color = GoPaper) }
             }
         }
-        if (gameOver) {
+        if (gameOver && resignedBy == null) {
             Text("Tap dead groups to mark or unmark them. Both players should agree.", color = GoMuted, fontSize = 10.sp)
             TextButton(onClick = {
                 position = GoEngine.resume(position)
@@ -216,7 +216,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 Column(Modifier.padding(10.dp)) {
                     Text("PROVISIONAL SCORE", color = GoBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text("Black ${it.black}  ·  White ${it.white}  ·  ${it.winner} leads by ${it.margin}", color = GoPaper, fontSize = 12.sp)
-                    Text("Dead-stone agreement and final dispute procedures are not yet implemented.", color = GoMuted, fontSize = 10.sp)
+                    Text("Provisional score; complete ruleset-specific dispute handling is still in progress.", color = GoMuted, fontSize = 10.sp)
                 }
             }
         }
