@@ -1,5 +1,7 @@
 package com.boardmaster.app.chess
 
+import com.boardmaster.app.settings.loadBoardPalette
+
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
@@ -67,6 +69,7 @@ private val PieceGlyphs = mapOf(
 @Composable
 fun ChessGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val palette = remember(context) { loadBoardPalette(context) }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
     val restoredPositions = remember(prefs) {
         prefs.getString("positions", null)?.split('\n')
@@ -214,7 +217,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         val piece = position.board[square]
                         val isSelected = selected == square
                         val isTarget = selectedMoves.any { it.to == square }
-                        val base = if ((row + col) % 2 == 0) BoardLight else BoardDark
+                        val base = if ((row + col) % 2 == 0) palette.lightSquare else palette.darkSquare
                         val cellColor = when {
                             isSelected -> BoardSelected
                             isTarget -> BoardHint
