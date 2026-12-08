@@ -1,0 +1,45 @@
+package com.boardmaster.app.chess
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class ChessRulesTest {
+    @Test fun initialPositionHasTwentyLegalMoves() {
+        assertEquals(20, ChessPosition.initial().legalMoves().size)
+    }
+
+    @Test fun openingMovesUpdateTurnAndFen() {
+        val start = ChessPosition.initial()
+        val e4 = start.legalMoves().first { it.toUci() == "e2e4" }
+        val next = start.play(e4)
+        assertFalse(next.whiteToMove)
+        assertEquals(20, next.legalMoves().size)
+        assertTrue(next.toFen().contains(" b KQkq e3 0 1"))
+    }
+
+    @Test fun castlingIsGeneratedWhenPathIsClearAndSafe() {
+        val position = ChessPosition.fromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+        val moves = position.legalMoves().map { it.toUci() }
+        assertTrue("e1g1" in moves)
+        assertTrue("e1c1" in moves)
+    }
+
+    @Test fun enPassantCaptureIsGenerated() {
+        val position = ChessPosition.fromFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1")
+        assertTrue(position.legalMoves().any { it.toUci() == "e5d6" && it.isEnPassant })
+    }
+
+    @Test fun promotionOffersAllFourPieces() {
+        val position = ChessPosition.fromFen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
+        val promotions = position.legalMoves().filter { it.from == parseSquare("a7") }
+        assertEquals(setOf('q', 'r', 'b', 'n'), promotions.mapNotNull { it.promotion }.toSet())
+    }
+
+    @Test fun foolsMateIsCheckmate() {
+        var p = ChessPosition.initial()
+        listOf("f2f3", "e7e5", "g2g4", "d8h4").forEach { uci ->
+            p = p.play(p.legalMoves().first { it.toUci() == uci })
+        }
+        assertTrue(ChessRules.isCheckmate(p))
+    }
+}
