@@ -68,7 +68,9 @@ object DraughtsVariants {
 data class DraughtsPosition(
     val size: Int,
     val board: CharArray,
-    val sideToMove: DraughtsSide
+    val sideToMove: DraughtsSide,
+    val quietKingPlies: Int = 0,
+    val historyKeys: List<String> = emptyList()
 ) {
     fun legalMoves(rules: DraughtsRuleset): List<DraughtsMove> = DraughtsEngine.legalMoves(this, rules)
     fun play(move: DraughtsMove, rules: DraughtsRuleset): DraughtsPosition = DraughtsEngine.apply(this, move, rules)
@@ -87,10 +89,13 @@ data class DraughtsPosition(
                     if ((row + col) % 2 == rules.darkSquareParity) board[row * rules.boardSize + col] = 'w'
                 }
             }
+            val side = if (rules.whiteStarts) DraughtsSide.WHITE else DraughtsSide.BLACK
+            val key = DraughtsEngine.positionKey(board, side)
             return DraughtsPosition(
-                rules.boardSize,
-                board,
-                if (rules.whiteStarts) DraughtsSide.WHITE else DraughtsSide.BLACK
+                size = rules.boardSize,
+                board = board,
+                sideToMove = side,
+                historyKeys = listOf(key)
             )
         }
     }
@@ -140,16 +145,24 @@ object DraughtsEngine {
         if (piece == 'w' && (finalRow == 0 || (rules.promoteImmediatelyDuringCapture && crossedPromotionRow))) finalPiece = 'W'
         if (piece == 'b' && (finalRow == position.size - 1 || (rules.promoteImmediatelyDuringCapture && crossedPromotionRow))) finalPiece = 'B'
         board[move.destination] = finalPiece
+        val nextSide = if (position.sideToMove == DraughtsSide.WHITE) DraughtsSide.BLACK else DraughtsSide.WHITE
+        val quietKingPlies = if (move.isCapture || piece == 'w' || piece == 'b') 0 else position.quietKingPlies + 1
+        val key = positionKey(board, nextSide)
         return DraughtsPosition(
-            position.size,
-            board,
-            if (position.sideToMove == DraughtsSide.WHITE) DraughtsSide.BLACK else DraughtsSide.WHITE
+            size = position.size,
+            board = board,
+            sideToMove = nextSide,
+            quietKingPlies = quietKingPlies,
+            historyKeys = position.historyKeys + key
         )
     }
 
     fun isGameOver(position: DraughtsPosition, rules: DraughtsRuleset): Boolean =
         legalMoves(position, rules).isEmpty() ||
             position.board.none { it != '.' && sideOf(it) == position.sideToMove }
+
+    fun positionKey(board: CharArray, side: DraughtsSide): String =
+        board.concatToString() + if (side == DraughtsSide.WHITE) "|W" else "|B"
 
     private fun collectCaptures(
         board: CharArray,
@@ -270,4 +283,18 @@ object DraughtsEngine {
         if (piece.lowercaseChar() == 'w') DraughtsSide.WHITE else DraughtsSide.BLACK
 
     private fun inside(row: Int, col: Int, size: Int) = row in 0 until size && col in 0 until size
+}
+
+
+object DraughtsDrawRules {
+    fun isThreefoldRepetition(position: DraughtsPosition): Boolean {
+        val key = DraughtsEngine.positionKey(position.board, position.sideToMove)
+        return position.historyKeys.count { it == key } >= 3
+    }
+
+    /** WCDF English rules: 40 moves by each player without a man advance or capture. */
+    fun isEnglishFortyMoveDraw(position: DraughtsPosition): Boolean = position.quietKingPlies >= 80
+
+    /** FMJD International rules: 25 moves by each player with only kings and no captures. */
+    fun isInternationalTwentyFiveMoveDraw(position: DraughtsPosition): Boolean = position.quietKingPlies >= 50
 }
