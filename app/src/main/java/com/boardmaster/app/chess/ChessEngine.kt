@@ -92,7 +92,7 @@ object ChessRules {
     fun legalMoves(position: ChessPosition): List<ChessMove> {
         val pseudo = pseudoLegalMoves(position)
         return pseudo.filter { move ->
-            val next = apply(position, move)
+            val next = applyUnchecked(position, move)
             !isInCheck(next, position.whiteToMove)
         }
     }
@@ -112,6 +112,16 @@ object ChessRules {
 
     fun apply(position: ChessPosition, move: ChessMove): ChessPosition {
         require(move in pseudoLegalMoves(position)) { "Illegal move" }
+        val next = applyUnchecked(position, move)
+        require(!isInCheck(next, position.whiteToMove)) { "Move leaves the moving side's king in check" }
+        return next
+    }
+
+    /**
+     * Simulates a pseudo-legal move without rejecting self-check.
+     * Used by legalMoves() to test candidates and discard moves that expose the king.
+     */
+    private fun applyUnchecked(position: ChessPosition, move: ChessMove): ChessPosition {
         val board = position.board.copyOf()
         val piece = board[move.from]
         val captured = if (move.isEnPassant) {
@@ -148,7 +158,7 @@ object ChessRules {
         val nextEp = if (piece.lowercaseChar() == 'p' && kotlin.math.abs(move.to - move.from) == 16)
             (move.from + move.to) / 2 else null
         val pawnMove = piece.lowercaseChar() == 'p'
-        val next = ChessPosition(
+        return ChessPosition(
             board = board,
             whiteToMove = !position.whiteToMove,
             castling = rights,
@@ -156,8 +166,6 @@ object ChessRules {
             halfmoveClock = if (pawnMove || captured != '.') 0 else position.halfmoveClock + 1,
             fullmoveNumber = position.fullmoveNumber + if (!position.whiteToMove) 1 else 0
         )
-        require(!isInCheck(next, position.whiteToMove)) { "Move leaves the moving side's king in check" }
-        return next
     }
 
     private fun pseudoLegalMoves(p: ChessPosition): List<ChessMove> {
