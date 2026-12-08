@@ -94,4 +94,19 @@ class DraughtsEngineTest {
         assertEquals(setOf('W', 'w'), moves.map { board[it.captured.single()] }.toSet())
     }
 
+    @Test fun russianManPromotesImmediatelyAndContinuesAsFlyingKing() {
+        val rules = DraughtsVariants.RUSSIAN
+        val board = board(8)
+        board[square(8, 2, 1)] = 'w'
+        board[square(8, 1, 2)] = 'b'
+        board[square(8, 1, 4)] = 'b'
+        val position = DraughtsPosition(8, board, DraughtsSide.WHITE)
+
+        val move = position.legalMoves(rules).first { it.landings.size == 2 }
+        assertEquals(2, move.captured.size)
+        assertEquals(square(8, 0, 3), move.landings.first())
+        val next = position.play(move, rules)
+        assertEquals('W', next.pieceAt(move.destination))
+    }
+
 }
