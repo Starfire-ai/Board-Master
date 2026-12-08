@@ -7,14 +7,15 @@ data class GoRuleset(
     val id: String,
     val scoring: GoScoring,
     val repetition: GoRepetition,
-    val allowSuicide: Boolean
+    val allowSuicide: Boolean,
+    val endByAgreement: Boolean = false
 )
 
 object GoRulesets {
     val JAPANESE = GoRuleset("japanese", GoScoring.TERRITORY, GoRepetition.SIMPLE_KO, false)
     val CHINESE = GoRuleset("chinese", GoScoring.AREA, GoRepetition.POSITIONAL_SUPERKO, false)
     val AGA = GoRuleset("aga", GoScoring.AREA, GoRepetition.SITUATIONAL_SUPERKO, false)
-    val NEW_ZEALAND = GoRuleset("new_zealand", GoScoring.AREA, GoRepetition.SITUATIONAL_SUPERKO, true)
+    val NEW_ZEALAND = GoRuleset("new_zealand", GoScoring.AREA, GoRepetition.SITUATIONAL_SUPERKO, true, endByAgreement = true)
 }
 
 data class GoMove(val point: Int?) {
@@ -31,7 +32,8 @@ data class GoPosition(
     val consecutivePasses: Int = 0,
     val previousBoardKey: String? = null,
     val historyPositionKeys: List<String> = emptyList(),
-    val historySituationKeys: List<String> = emptyList()
+    val historySituationKeys: List<String> = emptyList(),
+    val finished: Boolean = false
 ) {
     fun play(move: GoMove, rules: GoRuleset): GoPosition = GoEngine.play(this, move, rules)
     fun legalMoves(rules: GoRuleset): List<GoMove> = GoEngine.legalMoves(this, rules)
@@ -70,7 +72,8 @@ object GoEngine {
     fun play(position: GoPosition, move: GoMove, rules: GoRuleset): GoPosition {
         require(position.size == 9 || position.size == 13 || position.size == 19)
         require(position.board.size == position.size * position.size)
-        require(position.consecutivePasses < 2) { "The game has ended after two consecutive passes" }
+        require(!position.finished) { "The game has been finished" }
+        require(position.consecutivePasses < 2 || rules.endByAgreement) { "Both players have passed; resume or finish the game" }
         if (move.isPass) return pass(position, rules)
         val point = requireNotNull(move.point)
         require(point in position.board.indices && position.board[point] == 0) { "Intersection is occupied or outside the board" }
@@ -135,7 +138,7 @@ object GoEngine {
     }
 
     fun legalMoves(position: GoPosition, rules: GoRuleset): List<GoMove> {
-        if (position.consecutivePasses >= 2) return emptyList()
+        if (position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement)) return emptyList()
         return position.board.indices.asSequence()
             .filter { position.board[it] == 0 }
             .map { GoMove(it) }
@@ -144,6 +147,8 @@ object GoEngine {
     }
 
     fun pass(position: GoPosition, rules: GoRuleset): GoPosition {
+        require(!position.finished) { "The game has been finished" }
+        require(position.consecutivePasses < 2 || rules.endByAgreement) { "Both players have already passed" }
         val nextBlackToMove = !position.blackToMove
         var blackPrisoners = position.prisonersBlack
         var whitePrisoners = position.prisonersWhite
@@ -165,20 +170,42 @@ object GoEngine {
         )
     }
 
-    fun score(position: GoPosition, rules: GoRuleset, komi: Double): GoScore {
-        val visited = BooleanArray(position.board.size)
+    fun finish(position: GoPosition): GoPosition {
+        require(position.consecutivePasses >= 2) { "Both players must pass before finishing" }
+        return position.copy(finished = true)
+    }
+
+    fun resume(position: GoPosition): GoPosition = position.copy(consecutivePasses = 0, finished = false)
+
+    fun groupStones(position: GoPosition, point: Int): Set<Int> {
+        require(point in position.board.indices && position.board[point] != 0)
+        return groupAt(position.board, point, position.size).stones
+    }
+
+    fun score(position: GoPosition, rules: GoRuleset, komi: Double, deadStones: Set<Int> = emptySet()): GoScore {
+        val scoringBoard = position.board.copyOf()
+        var prisonersBlack = position.prisonersBlack
+        var prisonersWhite = position.prisonersWhite
+        val deadGroup = deadStones.filter { it in scoringBoard.indices && scoringBoard[it] != 0 }
+            .flatMap { groupAt(scoringBoard, it, position.size).stones }.toSet()
+        deadGroup.forEach { point ->
+            if (scoringBoard[point] == 1) prisonersWhite++ else prisonersBlack++
+            scoringBoard[point] = 0
+        }
+
+        val visited = BooleanArray(scoringBoard.size)
         var blackTerritory = 0
         var whiteTerritory = 0
         var blackStones = 0
         var whiteStones = 0
 
-        position.board.forEach {
+        scoringBoard.forEach {
             if (it == 1) blackStones++
             if (it == 2) whiteStones++
         }
 
-        for (point in position.board.indices) {
-            if (position.board[point] != 0 || visited[point]) continue
+        for (point in scoringBoard.indices) {
+            if (scoringBoard[point] != 0 || visited[point]) continue
             val region = mutableSetOf<Int>()
             val borderingColours = mutableSetOf<Int>()
             val queue = ArrayDeque<Int>()
@@ -188,7 +215,7 @@ object GoEngine {
                 val current = queue.removeFirst()
                 region += current
                 for (neighbor in neighbors(current, position.size)) {
-                    val value = position.board[neighbor]
+                    val value = scoringBoard[neighbor]
                     if (value == 0 && !visited[neighbor]) {
                         visited[neighbor] = true
                         queue.add(neighbor)
@@ -205,8 +232,8 @@ object GoEngine {
             blackScore = (blackStones + blackTerritory).toDouble()
             whiteScore = (whiteStones + whiteTerritory + komi)
         } else {
-            blackScore = (blackTerritory + position.prisonersBlack).toDouble()
-            whiteScore = (whiteTerritory + position.prisonersWhite + komi)
+            blackScore = (blackTerritory + prisonersBlack).toDouble()
+            whiteScore = (whiteTerritory + prisonersWhite + komi)
         }
         return GoScore(blackScore, whiteScore, komi)
     }
