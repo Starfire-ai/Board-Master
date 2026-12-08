@@ -5,10 +5,10 @@ Research snapshot: 8 December 2026
 ## Chess — Stockfish
 
 - Upstream: https://github.com/official-stockfish/Stockfish
-- Stockfish is the preferred strength engine and exposes the UCI protocol.
+- Stockfish 19 is the current stable upstream release and exposes the UCI protocol. The official Stockfish download page provides an Android ARM64 engine binary (an engine executable, not an APK): https://stockfishchess.org/download/.
 - The upstream project is GPL-3.0. Distributing a bundled engine requires preserving the license and providing the corresponding source and build information. The app's overall distribution/licensing implications must be reviewed before bundling it.
 - A third-party Kotlin Multiplatform wrapper exists, but its current release line is built with a newer Kotlin toolchain than this repository's Kotlin 2.0.21. It is not adopted without a compatibility and maintenance review.
-- Preferred technical path: build a pinned upstream Stockfish revision for Android ABIs using the Android NDK, package the engine and NNUE file locally, and communicate through a tested UCI adapter. No runtime engine download; all engine assets must be available offline.
+- Preferred technical path: use the official Stockfish 19 Android ARM64 executable, verify its archive and checksum, package it locally, and communicate through a tested UCI adapter. If a second ABI is required, build it from the pinned source with the official Android NDK instructions. No runtime engine download; all engine assets must be available offline.
 - Required verification: UCI handshake, isready, uciok, readyok, FEN position setup, legal bestmove, stop/cancel, worker-thread execution, memory/thermal profiling, ABI coverage and GPL source compliance.
 
 ## Go — KataGo
@@ -16,9 +16,10 @@ Research snapshot: 8 December 2026
 - Upstream: https://github.com/lightvector/KataGo
 - KataGo is an engine/protocol implementation, not a graphical interface. It requires a neural-network model file and a configuration file.
 - The main repository code is MIT-licensed except for separately identified third-party components, each of which must be audited and included in notices.
-- The official compilation guide documents a pure-CPU Eigen backend. This is the safest first offline Android target; GPU backends require device/runtime-specific support and must not be assumed.
-- Preferred technical path: cross-compile a pinned KataGo revision for Android arm64 with Eigen, bundle a compact compatible model/configuration, and expose GTP through an asynchronous local adapter.
-- Required verification: GTP handshake, 9x9/13x13/19x19, handicap, komi, Japanese/Chinese/AGA/New Zealand rule configuration, cancellation, CPU/RAM/battery profiling, model license and full offline operation.
+- The official compilation guide documents a pure-CPU Eigen backend. This is the safest first offline Android target; GPU backends require device/runtime-specific support and must not be assumed. The official KataGo neural-network files are distributed under a permissive license stated on the training site's network-license page; select and archive the exact model license with the model.
+- Preferred technical path: cross-compile a pinned KataGo revision for Android arm64 with Eigen, benchmark a compact compatible model/configuration on representative low-end devices, and expose GTP through an asynchronous local adapter. Bundle the model; never download it at runtime.
+- Required verification: GTP handshake, 9x9/13x13/19x19, handicap, komi, Japanese/Chinese/AGA/New Zealand rule configuration, cancellation, CPU/RAM/battery profiling, exact model license and full offline operation.
+- References: https://github.com/lightvector/KataGo, https://github.com/lightvector/KataGo/blob/master/Compiling.md, https://katagotraining.org/network_license/
 
 ## Draughts — native rules-aware search
 
