@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,6 +47,10 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     val history = remember { mutableStateListOf(position) }
     val moves = remember { mutableStateListOf<String>() }
     var selected by remember { mutableStateOf<Int?>(null) }
+    var drawOfferBy by remember { mutableStateOf<DraughtsSide?>(null) }
+    var agreedDraw by remember { mutableStateOf(false) }
+    var resignedBy by remember { mutableStateOf<DraughtsSide?>(null) }
+    var confirmResign by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves(rules)
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -57,8 +62,11 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         else -> false
     }
     val draw = repetitionDraw || quietMoveDraw
-    val gameOver = noMoves || draw
+    val gameOver = noMoves || draw || agreedDraw || resignedBy != null
     val status = when {
+        agreedDraw -> "Draw by agreement"
+        resignedBy == DraughtsSide.WHITE -> "White resigned · Black wins"
+        resignedBy == DraughtsSide.BLACK -> "Black resigned · White wins"
         draw -> if (repetitionDraw) "Draw by threefold repetition" else "Draw by quiet-king move rule"
         noMoves -> if (position.sideToMove == DraughtsSide.WHITE) "Black wins" else "White wins"
         position.sideToMove == DraughtsSide.WHITE -> "White to move"
@@ -73,6 +81,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                 if (move.landings.size > 1) " (${move.landings.size} jumps)" else ""
         )
         selected = null
+        drawOfferBy = null
     }
 
     Column(
@@ -165,9 +174,21 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                     history.removeAt(history.lastIndex)
                     position = history.last()
                     if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
-                    selected = null
+                    selected = null; drawOfferBy = null; agreedDraw = false; resignedBy = null
                 }
             }, enabled = history.size > 1) { Text("Undo", color = DraughtsPaper) }
+        }
+        if (!gameOver) {
+            when {
+                drawOfferBy == null -> TextButton(onClick = { drawOfferBy = if (position.sideToMove == DraughtsSide.WHITE) DraughtsSide.BLACK else DraughtsSide.WHITE }) {
+                    Text("Offer draw", color = DraughtsPaper)
+                }
+                drawOfferBy != position.sideToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { agreedDraw = true }) { Text("Accept draw", color = DraughtsBrass) }
+                    TextButton(onClick = { drawOfferBy = null }) { Text("Decline draw", color = DraughtsPaper) }
+                }
+            }
+            TextButton(onClick = { confirmResign = true }) { Text("Resign", color = DraughtsPaper) }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -176,6 +197,15 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             }
         }
         Text("Local two-player · ${rules.id.replace('_', ' ')} rules", color = DraughtsMuted, fontSize = 11.sp)
+    }
+    if (confirmResign) {
+        AlertDialog(
+            onDismissRequest = { confirmResign = false },
+            title = { Text("Resign this game?") },
+            text = { Text(if (position.sideToMove == DraughtsSide.WHITE) "White will resign and Black will win." else "Black will resign and White will win.") },
+            confirmButton = { TextButton(onClick = { resignedBy = position.sideToMove; confirmResign = false }) { Text("Resign") } },
+            dismissButton = { TextButton(onClick = { confirmResign = false }) { Text("Cancel") } }
+        )
     }
 }
 
