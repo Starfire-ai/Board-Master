@@ -2,6 +2,7 @@ package com.boardmaster.app
 
 import com.boardmaster.app.chess.ChessGameScreen
 import com.boardmaster.app.draughts.DraughtsGameScreen
+import com.boardmaster.app.go.GoGameScreen
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -71,7 +72,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, CHESS, DRAUGHTS }
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, CHESS, DRAUGHTS, GO }
 
 @Composable
 private fun BoardMasterRoot() {
@@ -109,6 +110,7 @@ private fun BoardMasterRoot() {
                             Screen.GAMES -> "Choose your game."
                             Screen.CHESS -> "Chess."
                             Screen.DRAUGHTS -> "Draughts."
+                            Screen.GO -> "Go."
                         },
                         color = Paper, fontSize = 27.sp, fontWeight = FontWeight.SemiBold
                     )
@@ -196,13 +198,16 @@ private fun BoardMasterRoot() {
                 Screen.DRAUGHTS -> {
                     DraughtsGameScreen(onBack = { screen = Screen.GAMES })
                 }
+                Screen.GO -> {
+                    GoGameScreen(onBack = { screen = Screen.GAMES })
+                }
                 Screen.GAMES -> {
                     Text("Signed in as " + if (guest) "guest" else "registered player", color = Muted, fontSize = 13.sp)
                     Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess"; screen = Screen.CHESS }
                     GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts"; screen = Screen.DRAUGHTS }
-                    GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go" }
-                    selectedGame?.takeIf { it == "Go" }?.let { Text(it + " is selected. Its playable game engine is still under development.", color = Brass, fontSize = 12.sp) }
+                    GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go"; screen = Screen.GO }
+
                     Spacer(modifier = Modifier.weight(1f))
                     if (guest) SecondaryAction("Create an account and keep this guest identity") {
                         screen = Screen.CREATE_ACCOUNT
