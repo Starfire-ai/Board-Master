@@ -109,4 +109,18 @@ class DraughtsEngineTest {
         assertEquals('W', next.pieceAt(move.destination))
     }
 
+    @Test fun repetitionAndVariantSpecificQuietKingDrawLimitsAreDetected() {
+        val board = board(8)
+        board[square(8, 3, 2)] = 'W'
+        val key = DraughtsEngine.positionKey(board, DraughtsSide.WHITE)
+        val repeated = DraughtsPosition(8, board, DraughtsSide.WHITE, historyKeys = listOf(key, key, key))
+        assertTrue(DraughtsDrawRules.isThreefoldRepetition(repeated))
+
+        val english = repeated.copy(quietKingPlies = 80)
+        val international = repeated.copy(quietKingPlies = 50)
+        assertTrue(DraughtsDrawRules.isEnglishFortyMoveDraw(english))
+        assertTrue(DraughtsDrawRules.isInternationalTwentyFiveMoveDraw(international))
+        assertFalse(DraughtsDrawRules.isInternationalTwentyFiveMoveDraw(repeated.copy(quietKingPlies = 49)))
+    }
+
 }
