@@ -1,5 +1,7 @@
 package com.boardmaster.app
 
+import com.boardmaster.app.chess.ChessGameScreen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
