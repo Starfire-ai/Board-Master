@@ -123,4 +123,21 @@ class DraughtsEngineTest {
         assertFalse(DraughtsDrawRules.isInternationalTwentyFiveMoveDraw(repeated.copy(quietKingPlies = 49)))
     }
 
+    @Test fun offlineAiReturnsALegalMoveForEnglishAndInternational() {
+        val english = DraughtsPosition.initial(DraughtsVariants.ENGLISH)
+        val englishResult = DraughtsAi.chooseMove(english, DraughtsVariants.ENGLISH, 1)
+        assertNotNull(englishResult)
+        assertTrue(englishResult!!.move in english.legalMoves(DraughtsVariants.ENGLISH))
+
+        val international = DraughtsPosition.initial(DraughtsVariants.INTERNATIONAL)
+        val internationalResult = DraughtsAi.chooseMove(international, DraughtsVariants.INTERNATIONAL, 1)
+        assertNotNull(internationalResult)
+        assertTrue(internationalResult!!.move in international.legalMoves(DraughtsVariants.INTERNATIONAL))
+    }
+
+    @Test fun draughtsAiReturnsNullWhenThereAreNoLegalMoves() {
+        val empty = DraughtsPosition(8, board(8), DraughtsSide.WHITE)
+        assertNull(DraughtsAi.chooseMove(empty, DraughtsVariants.ENGLISH, 1))
+    }
+
 }
