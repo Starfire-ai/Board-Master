@@ -34,7 +34,7 @@ object DraughtsAi {
         var bestMove = rootMoves.first()
         var bestScore = -INFINITY
         var completedDepth = 0
-        var nodes = 0L
+        val counter = Counter(0)
 
         for (depth in 1..10) {
             try {
@@ -43,10 +43,9 @@ object DraughtsAi {
                 var alpha = -INFINITY
                 val ordered = orderMoves(position, rootMoves, rules, table[searchKey(position, rules)]?.best)
                 for (move in ordered) {
-                    checkTime(deadline, nodes)
+                    checkTime(deadline, counter.value)
                     val child = DraughtsEngine.applyGenerated(position, move, rules)
-                    val score = -negamax(child, depth - 1, -INFINITY, -alpha, 1, rules, deadline, table, Counter(nodes))
-                    nodes = searchNodes
+                    val score = -negamax(child, depth - 1, -INFINITY, -alpha, 1, rules, deadline, table, counter)
                     if (score > iterationScore) {
                         iterationScore = score
                         iterationBest = move
@@ -60,11 +59,10 @@ object DraughtsAi {
                 break
             }
         }
-        return DraughtsAiResult(bestMove, completedDepth, nodes, bestScore)
+        return DraughtsAiResult(bestMove, completedDepth, counter.value, bestScore)
     }
 
     private data class Counter(var value: Long)
-    private var searchNodes: Long = 0
 
     private fun negamax(
         position: DraughtsPosition,
@@ -78,7 +76,6 @@ object DraughtsAi {
         counter: Counter
     ): Int {
         counter.value++
-        searchNodes = counter.value
         if ((counter.value and 127L) == 0L && System.nanoTime() >= deadline) throw SearchTimeout
 
         if (DraughtsDrawRules.isThreefoldRepetition(position) ||
