@@ -3,6 +3,7 @@ package com.boardmaster.app
 import com.boardmaster.app.chess.ChessGameScreen
 import com.boardmaster.app.draughts.DraughtsGameScreen
 import com.boardmaster.app.go.GoGameScreen
+import com.boardmaster.app.settings.SettingsScreen
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -72,7 +73,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, CHESS, DRAUGHTS, GO }
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, CHESS, DRAUGHTS, GO, SETTINGS }
 
 @Composable
 private fun BoardMasterRoot() {
@@ -111,6 +112,7 @@ private fun BoardMasterRoot() {
                             Screen.CHESS -> "Chess."
                             Screen.DRAUGHTS -> "Draughts."
                             Screen.GO -> "Go."
+                            Screen.SETTINGS -> "Settings."
                         },
                         color = Paper, fontSize = 27.sp, fontWeight = FontWeight.SemiBold
                     )
@@ -201,6 +203,9 @@ private fun BoardMasterRoot() {
                 Screen.GO -> {
                     GoGameScreen(onBack = { screen = Screen.GAMES })
                 }
+                Screen.SETTINGS -> {
+                    SettingsScreen(onBack = { screen = Screen.GAMES })
+                }
                 Screen.GAMES -> {
                     Text("Signed in as " + if (guest) "guest" else "registered player", color = Muted, fontSize = 13.sp)
                     Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -209,6 +214,7 @@ private fun BoardMasterRoot() {
                     GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go"; screen = Screen.GO }
 
                     Spacer(modifier = Modifier.weight(1f))
+                    SecondaryAction("Settings") { screen = Screen.SETTINGS }
                     if (guest) SecondaryAction("Create an account and keep this guest identity") {
                         screen = Screen.CREATE_ACCOUNT
                         notice = null
