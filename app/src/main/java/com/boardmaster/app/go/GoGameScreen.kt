@@ -52,10 +52,12 @@ fun GoGameScreen(onBack: () -> Unit) {
     val history = remember { mutableStateListOf(position) }
     var notice by remember { mutableStateOf<String?>(null) }
     var deadMarks by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var resignedBy by remember { mutableStateOf<Boolean?>(null) }
+    var confirmResign by remember { mutableStateOf(false) }
 
     val waitingForAgreement = position.consecutivePasses >= 2 && rules.endByAgreement && !position.finished
-    val gameOver = position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement)
-    val score = if (gameOver) GoEngine.score(position, rules, komi, deadMarks) else null
+    val gameOver = position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement) || resignedBy != null
+    val score = if (gameOver && resignedBy == null) GoEngine.score(position, rules, komi, deadMarks) else null
 
     fun resetGame() {
         position = GoPosition.initial(size, rules)
@@ -63,6 +65,7 @@ fun GoGameScreen(onBack: () -> Unit) {
         history.add(position)
         notice = null
         deadMarks = emptySet()
+        resignedBy = null
     }
 
     fun play(move: GoMove) {
@@ -88,6 +91,8 @@ fun GoGameScreen(onBack: () -> Unit) {
         }
         Text(
             when {
+                resignedBy == true -> "Black resigned · White wins"
+                resignedBy == false -> "White resigned · Black wins"
                 gameOver -> "Game complete · both players passed"
             waitingForAgreement -> "Both players passed · agree or resume"
                 position.blackToMove -> "Black to move"
@@ -176,6 +181,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 }
             }, enabled = history.size > 1) { Text("Undo", color = GoPaper) }
             TextButton(onClick = { resetGame() }) { Text("New game", color = GoPaper) }
+            TextButton(onClick = { confirmResign = true }, enabled = !gameOver) { Text("Resign", color = GoPaper) }
         }
         if (waitingForAgreement) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -215,5 +221,14 @@ fun GoGameScreen(onBack: () -> Unit) {
             }
         }
         Text("Local two-player · ${rules.id.replace('_', ' ')} rules", color = GoMuted, fontSize = 10.sp)
+    }
+    if (confirmResign) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmResign = false },
+            title = { Text("Resign this game?") },
+            text = { Text(if (position.blackToMove) "Black will resign and White will win." else "White will resign and Black will win.") },
+            confirmButton = { TextButton(onClick = { resignedBy = position.blackToMove; confirmResign = false }) { Text("Resign") } },
+            dismissButton = { TextButton(onClick = { confirmResign = false }) { Text("Cancel") } }
+        )
     }
 }
