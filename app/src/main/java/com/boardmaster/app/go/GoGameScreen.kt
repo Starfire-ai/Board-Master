@@ -77,7 +77,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             .putFloat("komi", komi.toFloat())
             .putString("positions", history.joinToString("\n") { it.toSaveToken() })
             .putString("dead_marks", deadMarks.joinToString(","))
-            .putString("moves", moves.joinToString("\\n") { it.toSaveToken() })
+            .putString("moves", moves.joinToString("\n") { it.toSaveToken() })
             .apply()
     }
 
@@ -343,7 +343,7 @@ private fun loadGoHistory(prefs: android.content.SharedPreferences, size: Int, r
 private fun GoRecordedMove.toSaveToken(): String = "${if (black) "B" else "W"}:${point ?: "-"}"
 
 private fun loadGoMoves(prefs: android.content.SharedPreferences): List<GoRecordedMove> =
-    prefs.getString("moves", "").orEmpty().split('\\n').mapNotNull { token ->
+    prefs.getString("moves", "").orEmpty().split('\n').mapNotNull { token ->
         val parts = token.split(':')
         if (parts.size != 2 || parts[0] !in setOf("B", "W")) null
         else GoRecordedMove(parts[0] == "B", if (parts[1] == "-") null else parts[1].toIntOrNull())
