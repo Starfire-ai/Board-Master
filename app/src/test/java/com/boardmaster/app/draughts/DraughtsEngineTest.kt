@@ -150,4 +150,20 @@ class DraughtsEngineTest {
         assertTrue(result!!.move.isCapture)
     }
 
+    @Test fun draughtsNotationNumbersPlayableSquaresAndCaptureRoutes() {
+        val english = DraughtsVariants.ENGLISH
+        assertEquals(1, DraughtsNotation.squareNumber(square(8, 0, 1), english))
+        assertEquals(5, DraughtsNotation.squareNumber(square(8, 1, 0), english))
+        assertEquals(32, DraughtsNotation.squareNumber(square(8, 7, 6), english))
+
+        val international = DraughtsVariants.INTERNATIONAL
+        assertEquals(50, DraughtsNotation.squareNumber(square(10, 9, 9), international))
+        val move = DraughtsMove(
+            from = square(8, 2, 1),
+            landings = listOf(square(8, 4, 3), square(8, 6, 5)),
+            captured = listOf(square(8, 3, 2), square(8, 5, 4))
+        )
+        assertEquals("9x18x27", DraughtsNotation.format(move, english))
+    }
+
 }
