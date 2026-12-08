@@ -1,0 +1,186 @@
+package com.boardmaster.app.go
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+private val GoWood = Color(0xFFD8B77D)
+private val GoGrid = Color(0xFF58452F)
+private val GoPaper = Color(0xFFEDE9DC)
+private val GoMuted = Color(0xFF9EAA9F)
+private val GoBrass = Color(0xFFC5A66A)
+private val GoPanel = Color(0xFF1B2821)
+
+@Composable
+fun GoGameScreen(onBack: () -> Unit) {
+    var size by remember { mutableStateOf(9) }
+    var rules by remember { mutableStateOf(GoRulesets.JAPANESE) }
+    var komi by remember { mutableStateOf(6.5) }
+    var position by remember { mutableStateOf(GoPosition.initial(size, rules)) }
+    val history = remember { mutableStateListOf(position) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    val gameOver = position.consecutivePasses >= 2
+    val score = if (gameOver) GoEngine.score(position, rules, komi) else null
+
+    fun resetGame() {
+        position = GoPosition.initial(size, rules)
+        history.clear()
+        history.add(position)
+        notice = null
+    }
+
+    fun play(move: GoMove) {
+        runCatching { position.play(move, rules) }
+            .onSuccess {
+                position = it
+                history.add(position)
+                notice = null
+            }
+            .onFailure { notice = it.message ?: "That move is not legal." }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹  BACK", color = GoBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
+            Spacer(Modifier.weight(1f))
+            Text("GO · LOCAL", color = GoMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
+        Text(
+            when {
+                gameOver -> "Game complete · both players passed"
+                position.blackToMove -> "Black to move"
+                else -> "White to move"
+            },
+            color = if (gameOver) GoBrass else GoPaper,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                size = when (size) { 9 -> 13; 13 -> 19; else -> 9 }
+                resetGame()
+            }) { Text("${size}×${size}", color = GoPaper) }
+            TextButton(onClick = {
+                val next = when (rules.id) {
+                    "japanese" -> GoRulesets.CHINESE
+                    "chinese" -> GoRulesets.AGA
+                    "aga" -> GoRulesets.NEW_ZEALAND
+                    else -> GoRulesets.JAPANESE
+                }
+                rules = next
+                komi = when (next.id) { "japanese" -> 6.5; "new_zealand" -> 7.0; else -> 7.5 }
+                resetGame()
+            }) { Text(rules.id.replace('_', ' ').uppercase(), color = GoBrass) }
+            TextButton(onClick = { komi = (komi - 0.5).coerceAtLeast(0.0) }) { Text("−", color = GoPaper) }
+            Text("Komi $komi", color = GoMuted, fontSize = 11.sp)
+            TextButton(onClick = { komi += 0.5 }) { Text("+", color = GoPaper) }
+        }
+        Box(
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(GoWood).padding(10.dp)
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val step = size.width / (this@GoGameScreenSize(size).toFloat() - 1f)
+                for (index in 0 until this@GoGameScreenSize(size)) {
+                    val x = index * step
+                    drawLine(GoGrid, Offset(x, 0f), Offset(x, this.size.height), strokeWidth = 1.4f)
+                    drawLine(GoGrid, Offset(0f, x), Offset(this.size.width, x), strokeWidth = 1.4f)
+                }
+                val star = when (this@GoGameScreenSize(size)) { 9 -> listOf(2, 4, 6); 13 -> listOf(3, 6, 9); else -> listOf(3, 9, 15) }
+                for (row in star) for (col in star) {
+                    drawCircle(GoGrid, radius = 2.8f, center = Offset(col * step, row * step))
+                }
+            }
+            Column(Modifier.fillMaxSize()) {
+                repeat(size) { row ->
+                    Row(Modifier.weight(1f)) {
+                        repeat(size) { col ->
+                            val point = row * size + col
+                            val stone = position.board[point]
+                            Box(
+                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                    .clickable(enabled = !gameOver && stone == 0) { play(GoMove(point)) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (stone != 0) {
+                                    Box(
+                                        Modifier.size(if (size == 19) 18.dp else if (size == 13) 23.dp else 27.dp)
+                                            .background(if (stone == 1) Color(0xFF171A18) else Color(0xFFF6F2E8), CircleShape)
+                                            .border(0.7.dp, Color(0x55000000), CircleShape)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { play(GoMove.pass()) }, enabled = !gameOver,
+                modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = GoBrass, contentColor = Color(0xFF101713))) {
+                Text("Pass")
+            }
+            TextButton(onClick = {
+                if (history.size > 1) {
+                    history.removeAt(history.lastIndex)
+                    position = history.last()
+                    notice = null
+                }
+            }, enabled = history.size > 1) { Text("Undo", color = GoPaper) }
+            TextButton(onClick = { resetGame() }) { Text("New game", color = GoPaper) }
+        }
+        if (rules.id == "aga") {
+            TextButton(onClick = {
+                rules = rules.copy(scoring = if (rules.scoring == GoScoring.AREA) GoScoring.TERRITORY else GoScoring.AREA)
+                resetGame()
+            }) { Text("Scoring: ${rules.scoring.name.lowercase()}", color = GoMuted) }
+        }
+        notice?.let { Text(it, color = Color(0xFFE3A17B), fontSize = 11.sp) }
+        score?.let {
+            Card(colors = CardDefaults.cardColors(containerColor = GoPanel), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("PROVISIONAL SCORE", color = GoBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Black ${it.black}  ·  White ${it.white}  ·  ${it.winner} leads by ${it.margin}", color = GoPaper, fontSize = 12.sp)
+                    Text("Dead-stone agreement and final dispute procedures are not yet implemented.", color = GoMuted, fontSize = 10.sp)
+                }
+            }
+        }
+        Text("Local two-player · ${rules.id.replace('_', ' ')} rules", color = GoMuted, fontSize = 10.sp)
+    }
+}
