@@ -80,7 +80,7 @@ class DraughtsEngineTest {
         assertTrue(moves.any { it.destination == square(10, 5, 4) })
         assertTrue(moves.any { it.destination == square(10, 8, 7) })
     }
-    @Test fun internationalCapturePrefersTakingMoreKingsWhenPieceCountTies() {
+    @Test fun internationalCaptureHasNoKingPriorityWhenPieceCountTies() {
         val rules = DraughtsVariants.INTERNATIONAL
         val board = board(10)
         board[square(10, 2, 3)] = 'b'
@@ -89,8 +89,9 @@ class DraughtsEngineTest {
         val position = DraughtsPosition(10, board, DraughtsSide.BLACK)
 
         val moves = position.legalMoves(rules)
-        assertEquals(1, moves.size)
-        assertEquals(listOf(square(10, 3, 2)), moves.single().captured)
+        assertEquals(2, moves.size)
+        assertEquals(setOf(1), moves.map { it.captured.size }.toSet())
+        assertEquals(setOf('W', 'w'), moves.map { board[it.captured.single()] }.toSet())
     }
 
 }
