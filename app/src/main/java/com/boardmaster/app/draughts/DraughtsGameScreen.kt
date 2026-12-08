@@ -49,10 +49,21 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
 
     val legal = position.legalMoves(rules)
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
-    val gameOver = DraughtsEngine.isGameOver(position, rules)
-    val status = if (gameOver) {
-        if (position.sideToMove == DraughtsSide.WHITE) "Black wins" else "White wins"
-    } else if (position.sideToMove == DraughtsSide.WHITE) "White to move" else "Black to move"
+    val noMoves = DraughtsEngine.isGameOver(position, rules)
+    val repetitionDraw = DraughtsDrawRules.isThreefoldRepetition(position)
+    val quietMoveDraw = when (rules.id) {
+        "english" -> DraughtsDrawRules.isEnglishFortyMoveDraw(position)
+        "international" -> DraughtsDrawRules.isInternationalTwentyFiveMoveDraw(position)
+        else -> false
+    }
+    val draw = repetitionDraw || quietMoveDraw
+    val gameOver = noMoves || draw
+    val status = when {
+        draw -> if (repetitionDraw) "Draw by threefold repetition" else "Draw by quiet-king move rule"
+        noMoves -> if (position.sideToMove == DraughtsSide.WHITE) "Black wins" else "White wins"
+        position.sideToMove == DraughtsSide.WHITE -> "White to move"
+        else -> "Black to move"
+    }
 
     fun play(move: DraughtsMove) {
         position = position.play(move, rules)
