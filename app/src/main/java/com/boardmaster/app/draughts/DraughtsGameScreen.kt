@@ -102,7 +102,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         position = DraughtsPosition.initial(rules)
         history.clear(); history.add(position)
         moves.clear(); selected = null; drawOfferBy = null
-        agreedDraw = false; resignedBy = null
+        agreedDraw = false; resignedBy = null; aiThinking = false
         saveGame()
     }
 
