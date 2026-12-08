@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 
 private val DraughtsLight = Color(0xFFE8DCC2)
 private val DraughtsDark = Color(0xFF788C78)
@@ -45,10 +46,18 @@ private val DraughtsBrass = Color(0xFFC5A66A)
 
 @Composable
 fun DraughtsGameScreen(onBack: () -> Unit) {
-    var rules by remember { mutableStateOf(DraughtsVariants.ENGLISH) }
-    var position by remember { mutableStateOf(DraughtsPosition.initial(rules)) }
-    val history = remember { mutableStateListOf(position) }
-    val moves = remember { mutableStateListOf<String>() }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
+    var rules by remember { mutableStateOf(loadDraughtsRules(prefs.getString("rules", "english"))) }
+    val restored = remember(prefs) { loadDraughtsHistory(prefs, rules) }
+    val history = remember { mutableStateListOf<DraughtsPosition>().apply { addAll(restored) } }
+    var position by remember { mutableStateOf(history.last()) }
+    val moves = remember {
+        mutableStateListOf<String>().apply {
+            val saved = prefs.getString("moves", "").orEmpty().split('\\n').filter { it.isNotBlank() }
+            addAll(saved.take((history.size - 1).coerceAtLeast(0)))
+        }
+    }
     var selected by remember { mutableStateOf<Int?>(null) }
     var drawOfferBy by remember { mutableStateOf<DraughtsSide?>(null) }
     var agreedDraw by remember { mutableStateOf(false) }
@@ -81,11 +90,20 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         else -> "Black to move"
     }
 
+    fun saveGame() {
+        prefs.edit()
+            .putString("rules", rules.id)
+            .putString("positions", history.joinToString("\\n") { it.toSaveToken() })
+            .putString("moves", moves.joinToString("\\n"))
+            .apply()
+    }
+
     fun resetGame() {
         position = DraughtsPosition.initial(rules)
         history.clear(); history.add(position)
         moves.clear(); selected = null; drawOfferBy = null
         agreedDraw = false; resignedBy = null
+        saveGame()
     }
 
     fun play(move: DraughtsMove) {
@@ -98,6 +116,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                 if (move.landings.size > 1) " (${move.landings.size} jumps)" else ""
         )
         selected = null
+        saveGame()
     }
 
     LaunchedEffect(position, rules, vsAi, humanSide, aiLevel, gameOver) {
@@ -210,6 +229,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                     position = history.last()
                     if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
                     selected = null; drawOfferBy = null; agreedDraw = false; resignedBy = null
+                    saveGame()
                 }
             }, enabled = history.size > 1 && !vsAi) { Text("Undo", color = DraughtsPaper) }
         }
@@ -259,4 +279,37 @@ private fun PlayerLabel(label: String, active: Boolean, modifier: Modifier = Mod
             Text(if (active) "To move" else "Waiting", color = DraughtsPaper, fontSize = 12.sp)
         }
     }
+}
+
+private fun loadDraughtsRules(id: String?): DraughtsRuleset = when (id) {
+    "international" -> DraughtsVariants.INTERNATIONAL
+    "russian" -> DraughtsVariants.RUSSIAN
+    else -> DraughtsVariants.ENGLISH
+}
+
+private fun DraughtsPosition.toSaveToken(): String =
+    "${size}|${board.concatToString()}|${sideToMove.name}|${quietKingPlies}"
+
+private fun loadDraughtsHistory(
+    prefs: android.content.SharedPreferences,
+    rules: DraughtsRuleset
+): List<DraughtsPosition> {
+    val tokens = prefs.getString("positions", null)?.split('\\n').orEmpty()
+    if (tokens.isEmpty()) return listOf(DraughtsPosition.initial(rules))
+    return runCatching {
+        val parsed = tokens.map { token ->
+            val parts = token.split('|')
+            require(parts.size == 4)
+            val size = parts[0].toInt()
+            require(size == rules.boardSize && parts[1].length == size * size)
+            require(parts[1].all { it in ".wWbB" })
+            val side = DraughtsSide.valueOf(parts[2])
+            val quiet = parts[3].toInt().coerceAtLeast(0)
+            Triple(parts[1].toCharArray(), side, quiet)
+        }
+        parsed.mapIndexed { index, entry ->
+            val keys = parsed.take(index + 1).map { DraughtsEngine.positionKey(it.first, it.second) }
+            DraughtsPosition(rules.boardSize, entry.first, entry.second, entry.third, keys)
+        }
+    }.getOrElse { listOf(DraughtsPosition.initial(rules)) }
 }
