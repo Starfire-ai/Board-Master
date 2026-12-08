@@ -24,6 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,11 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var blackSeconds by remember { mutableStateOf(0) }
     var clockStarted by remember { mutableStateOf(false) }
     var flaggedOut by remember { mutableStateOf<Boolean?>(null) }
+    var showFenDialog by remember { mutableStateOf(false) }
+    var fenInput by remember { mutableStateOf("") }
+    var fenError by remember { mutableStateOf<String?>(null) }
+    var showPgnDialog by remember { mutableStateOf(false) }
+    var pgnText by remember { mutableStateOf("") }
 
     val legal = position.legalMoves()
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -266,6 +272,22 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
             OutlinedAction("Flip", enabled = true) { boardFlipped = !boardFlipped }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedAction("FEN import/export", enabled = true) {
+                fenInput = position.toFen(); fenError = null; showFenDialog = true
+            }
+            OutlinedAction("Export PGN", enabled = moves.isNotEmpty()) {
+                val result = when {
+                    checkmate -> if (position.whiteToMove) "0-1" else "1-0"
+                    flaggedOut == true || resignedBy == true -> "0-1"
+                    flaggedOut == false || resignedBy == false -> "1-0"
+                    stalemate || automaticDraw || drawClaimed || agreedDraw -> "1/2-1/2"
+                    else -> "*"
+                }
+                pgnText = ChessNotation.toPgn(moves.toList(), result)
+                showPgnDialog = true
+            }
+        }
         if (!gameOver && canClaimDraw) {
             OutlinedAction("Claim draw", enabled = true) { drawClaimed = true }
         }
@@ -293,6 +315,46 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
         }
         Text("Local two-player · Standard chess rules and draw claims", color = ChessMuted, fontSize = 11.sp)
+    }
+
+    if (showFenDialog) {
+        AlertDialog(
+            onDismissRequest = { showFenDialog = false },
+            title = { Text("FEN position") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(value = fenInput, onValueChange = { fenInput = it; fenError = null }, label = { Text("FEN") }, minLines = 2)
+                    fenError?.let { Text(it, color = Color(0xFFE3A17B), fontSize = 11.sp) }
+                    Text("The field starts with the current position. Copy it or replace it with a FEN to load.", color = ChessMuted, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching { ChessPosition.fromFen(fenInput.trim()) }
+                        .onSuccess { imported ->
+                            position = imported
+                            positions.clear(); positions.add(imported)
+                            moves.clear(); selected = null; promotionMove = null
+                            drawClaimed = false; drawOfferBy = null; agreedDraw = false; resignedBy = null; flaggedOut = null
+                            whiteSeconds = selectedClock?.seconds ?: 0; blackSeconds = selectedClock?.seconds ?: 0
+                            clockStarted = selectedClock != null
+                            saveGame()
+                            showFenDialog = false
+                        }
+                        .onFailure { fenError = it.message ?: "Invalid FEN position" }
+                }) { Text("Load FEN") }
+            },
+            dismissButton = { TextButton(onClick = { showFenDialog = false }) { Text("Close") } }
+        )
+    }
+
+    if (showPgnDialog) {
+        AlertDialog(
+            onDismissRequest = { showPgnDialog = false },
+            title = { Text("PGN export") },
+            text = { OutlinedTextField(value = pgnText, onValueChange = {}, readOnly = true, minLines = 3) },
+            confirmButton = { TextButton(onClick = { showPgnDialog = false }) { Text("Close") } }
+        )
     }
 
     if (confirmResign) {
