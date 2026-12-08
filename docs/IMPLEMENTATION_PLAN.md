@@ -19,9 +19,9 @@ This is the execution checklist. A feature is not complete until implementation 
 - [~] Clocks, undo and review; Chess clocks and undo plus undo in Draughts/Go; full replay remains
 
 ## Phase 2 — AI and formats
-- [ ] Stockfish Android integration and verified supported modes
-- [ ] KataGo Android integration and verified performance
-- [ ] Draughts AI engine selection/integration and tests
+- [ ] Stockfish Android integration and verified supported modes (GPL/source-compliance and NDK packaging researched)
+- [ ] KataGo Android integration and verified performance (offline Eigen/arm64 approach researched)
+- [~] Native Draughts negamax/alpha-beta AI with iterative deepening, time budgets and legal-move tests; strength calibration, cancellation and search tuning remain
 - [ ] Difficulty calibration and hint/analysis UX
 - [~] Chess FEN import/export and PGN export; PGN import remains
 - [ ] Go SGF
@@ -60,6 +60,7 @@ This is the execution checklist. A feature is not complete until implementation 
 ## Research notes
 - Draughts: see `docs/DRAUGHTS_VARIANT_RESEARCH.md`
 - Go: see `docs/GO_RULES_RESEARCH.md`
+- AI engines: see `docs/AI_ENGINE_RESEARCH.md`
 
 ## Status vocabulary
 Not started · In progress · Implemented · Testing · Verified · Blocked
