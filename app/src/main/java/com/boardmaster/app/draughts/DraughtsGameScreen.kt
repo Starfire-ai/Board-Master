@@ -216,11 +216,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                position = DraughtsPosition.initial(rules)
-                history.clear(); history.add(position)
-                moves.clear(); selected = null
-            }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF101713))) {
+            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF101713))) {
                 Text("New game")
             }
             TextButton(onClick = {
