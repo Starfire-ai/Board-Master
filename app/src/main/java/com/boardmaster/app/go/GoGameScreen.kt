@@ -55,6 +55,7 @@ fun GoGameScreen(onBack: () -> Unit) {
     val restored = remember(prefs) { loadGoHistory(prefs, size, rules) }
     val history = remember { mutableStateListOf<GoPosition>().apply { addAll(restored) } }
     val moves = remember { mutableStateListOf<GoRecordedMove>().apply { addAll(loadGoMoves(prefs)) } }
+    val moveCounts = remember { mutableStateListOf<Int>().apply { addAll(loadGoMoveCounts(prefs, restored.size, moves.size)) } }
     var position by remember { mutableStateOf(history.last()) }
     var notice by remember { mutableStateOf<String?>(null) }
     var deadMarks by remember {
@@ -86,6 +87,7 @@ fun GoGameScreen(onBack: () -> Unit) {
         history.clear()
         history.add(position)
         moves.clear()
+        moveCounts.clear(); moveCounts.add(0)
         notice = null
         deadMarks = emptySet()
         resignedBy = null
@@ -99,6 +101,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 position = it
                 history.add(position)
                 moves.add(GoRecordedMove(moverBlack, move.point))
+                moveCounts.add(moves.size)
                 notice = null
                 deadMarks = emptySet()
                 saveGame()
@@ -203,7 +206,8 @@ fun GoGameScreen(onBack: () -> Unit) {
             TextButton(onClick = {
                 if (history.size > 1) {
                     history.removeAt(history.lastIndex)
-                    if (moves.size > history.size - 1) moves.removeAt(moves.lastIndex)
+                    moveCounts.removeAt(moveCounts.lastIndex)
+                    while (moves.size > moveCounts.last()) moves.removeAt(moves.lastIndex)
                     position = history.last()
                     notice = null
                     deadMarks = emptySet()
@@ -219,11 +223,13 @@ fun GoGameScreen(onBack: () -> Unit) {
                 TextButton(onClick = {
                     position = GoEngine.finish(position)
                     history.add(position)
+                    moveCounts.add(moves.size)
                     saveGame()
                 }) { Text("Agree to finish", color = GoBrass) }
                 TextButton(onClick = {
                     position = GoEngine.resume(position)
                     history.add(position)
+                    moveCounts.add(moves.size)
                     deadMarks = emptySet()
                     saveGame()
                 }) { Text("Resume play", color = GoPaper) }
@@ -234,6 +240,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             TextButton(onClick = {
                 position = GoEngine.resume(position)
                 history.add(position)
+                moveCounts.add(moves.size)
                 deadMarks = emptySet()
                 saveGame()
             }) { Text("Resume play", color = GoPaper) }
@@ -348,3 +355,15 @@ private fun loadGoMoves(prefs: android.content.SharedPreferences): List<GoRecord
         if (parts.size != 2 || parts[0] !in setOf("B", "W")) null
         else GoRecordedMove(parts[0] == "B", if (parts[1] == "-") null else parts[1].toIntOrNull())
     }
+
+private fun loadGoMoveCounts(
+    prefs: android.content.SharedPreferences,
+    historySize: Int,
+    moveCount: Int
+): List<Int> {
+    val saved = prefs.getString("move_counts", null)
+    val parsed = saved?.split(',')?.mapNotNull { it.toIntOrNull() }
+    return if (parsed != null && parsed.size == historySize && parsed.firstOrNull() == 0 &&
+        parsed.lastOrNull()?.let { it <= moveCount } == true
+    ) parsed else (0 until historySize).map { it.coerceAtMost(moveCount) }
+}
