@@ -112,4 +112,11 @@ class ChessRulesTest {
         assertEquals("O-O", ChessNotation.toSan(position, castle))
     }
 
+    @Test fun pgnExporterNumbersMovesAndAddsResult() {
+        assertEquals(
+            "1. e4 e5 2. Nf3 Nc6 1-0",
+            ChessNotation.toPgn(listOf("e4", "e5", "Nf3", "Nc6"), "1-0")
+        )
+    }
+
 }
