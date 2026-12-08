@@ -83,9 +83,9 @@ object DraughtsAi {
             (rules.id == "international" && DraughtsDrawRules.isInternationalTwentyFiveMoveDraw(position))
         ) return 0
 
-        if (depth <= 0) return evaluate(position)
         val moves = DraughtsEngine.legalMoves(position, rules)
         if (moves.isEmpty()) return -MATE + ply
+        if (depth <= 0) return evaluate(position)
 
         val key = searchKey(position, rules)
         val cached = table[key]
