@@ -52,7 +52,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
     val restoredPositions = remember(prefs) {
-        prefs.getString("positions", null)?.split('\\n')
+        prefs.getString("positions", null)?.split('\n')
             ?.mapNotNull { fen -> runCatching { ChessPosition.fromFen(fen) }.getOrNull() }
             ?.takeIf { it.isNotEmpty() } ?: listOf(ChessPosition.initial())
     }
@@ -62,7 +62,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var position by remember(prefs) { mutableStateOf(restoredPositions.last()) }
     val moves = remember(prefs) {
         mutableStateListOf<String>().apply {
-            val savedMoves = prefs.getString("moves", "").orEmpty().split('\\n').filter { it.isNotBlank() }
+            val savedMoves = prefs.getString("moves", "").orEmpty().split('\n').filter { it.isNotBlank() }
             addAll(savedMoves.take((restoredPositions.size - 1).coerceAtLeast(0)))
         }
     }
@@ -89,8 +89,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
 
     fun saveGame() {
         prefs.edit()
-            .putString("positions", positions.joinToString("\\n") { it.toFen() })
-            .putString("moves", moves.joinToString("\\n"))
+            .putString("positions", positions.joinToString("\n") { it.toFen() })
+            .putString("moves", moves.joinToString("\n"))
             .apply()
     }
 
