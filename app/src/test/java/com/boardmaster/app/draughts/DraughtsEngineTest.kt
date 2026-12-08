@@ -1,0 +1,83 @@
+package com.boardmaster.app.draughts
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class DraughtsEngineTest {
+    private fun board(size: Int) = CharArray(size * size) { '.' }
+    private fun square(size: Int, row: Int, col: Int) = row * size + col
+
+    @Test fun englishInitialPositionHasTwelvePiecesEachAndSevenMoves() {
+        val position = DraughtsPosition.initial(DraughtsVariants.ENGLISH)
+        assertEquals(12, position.board.count { it == 'w' })
+        assertEquals(12, position.board.count { it == 'b' })
+        assertEquals(DraughtsSide.BLACK, position.sideToMove)
+        assertEquals(7, position.legalMoves(DraughtsVariants.ENGLISH).size)
+    }
+
+    @Test fun mandatoryCaptureRemovesQuietMoves() {
+        val rules = DraughtsVariants.ENGLISH
+        val board = board(8)
+        board[square(8, 2, 1)] = 'b'
+        board[square(8, 3, 2)] = 'w'
+        val position = DraughtsPosition(8, board, DraughtsSide.BLACK)
+
+        val moves = position.legalMoves(rules)
+        assertEquals(1, moves.size)
+        assertTrue(moves.single().isCapture)
+        assertEquals(listOf(square(8, 4, 3)), moves.single().landings)
+    }
+
+    @Test fun multiCaptureMustContinueUntilNoFurtherJumpExists() {
+        val rules = DraughtsVariants.ENGLISH
+        val board = board(8)
+        board[square(8, 2, 1)] = 'b'
+        board[square(8, 3, 2)] = 'w'
+        board[square(8, 5, 4)] = 'w'
+        val position = DraughtsPosition(8, board, DraughtsSide.BLACK)
+
+        val move = position.legalMoves(rules).single()
+        assertEquals(2, move.captured.size)
+        assertEquals(listOf(square(8, 4, 3), square(8, 6, 5)), move.landings)
+        val next = position.play(move, rules)
+        assertEquals('b', next.pieceAt(square(8, 6, 5)))
+        assertEquals(0, next.board.count { it == 'w' })
+    }
+
+    @Test fun manPromotesWhenItFinishesOnTheLastRank() {
+        val rules = DraughtsVariants.ENGLISH
+        val board = board(8)
+        board[square(8, 1, 2)] = 'w'
+        val position = DraughtsPosition(8, board, DraughtsSide.WHITE)
+        val move = position.legalMoves(rules).first { it.destination == square(8, 0, 1) }
+        val next = position.play(move, rules)
+        assertEquals('W', next.pieceAt(square(8, 0, 1)))
+    }
+
+    @Test fun internationalRulesRequireTheMaximumCaptureSequence() {
+        val rules = DraughtsVariants.INTERNATIONAL
+        val board = board(10)
+        board[square(10, 2, 1)] = 'b'
+        board[square(10, 3, 2)] = 'w'
+        board[square(10, 5, 4)] = 'w'
+        board[square(10, 2, 7)] = 'b'
+        board[square(10, 3, 8)] = 'w'
+        val position = DraughtsPosition(10, board, DraughtsSide.BLACK)
+
+        val moves = position.legalMoves(rules)
+        assertTrue(moves.isNotEmpty())
+        assertTrue(moves.all { it.captured.size == 2 })
+    }
+
+    @Test fun internationalFlyingKingCanLandBeyondTheCapturedPiece() {
+        val rules = DraughtsVariants.INTERNATIONAL
+        val board = board(10)
+        board[square(10, 2, 1)] = 'B'
+        board[square(10, 4, 3)] = 'w'
+        val position = DraughtsPosition(10, board, DraughtsSide.BLACK)
+
+        val moves = position.legalMoves(rules).filter { it.from == square(10, 2, 1) }
+        assertTrue(moves.any { it.destination == square(10, 5, 4) })
+        assertTrue(moves.any { it.destination == square(10, 8, 7) })
+    }
+}
