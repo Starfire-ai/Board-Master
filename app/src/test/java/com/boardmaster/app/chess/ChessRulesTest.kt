@@ -119,4 +119,10 @@ class ChessRulesTest {
         )
     }
 
+    @Test fun castlingNotationIncludesCheckSuffix() {
+        val position = ChessPosition.fromFen("5k2/8/8/8/8/8/8/4K2R w K - 0 1")
+        val castle = position.legalMoves().first { it.toUci() == "e1g1" }
+        assertEquals("O-O+", ChessNotation.toSan(position, castle))
+    }
+
 }
