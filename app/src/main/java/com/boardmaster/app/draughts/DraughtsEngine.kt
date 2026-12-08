@@ -132,6 +132,10 @@ object DraughtsEngine {
 
     fun apply(position: DraughtsPosition, move: DraughtsMove, rules: DraughtsRuleset): DraughtsPosition {
         require(move in legalMoves(position, rules)) { "Illegal draughts move" }
+        return applyGenerated(position, move, rules)
+    }
+
+    internal fun applyGenerated(position: DraughtsPosition, move: DraughtsMove, rules: DraughtsRuleset): DraughtsPosition {
         val board = position.board.copyOf()
         val piece = board[move.from]
         board[move.from] = '.'
