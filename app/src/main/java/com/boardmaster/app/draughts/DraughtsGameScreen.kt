@@ -1,0 +1,174 @@
+package com.boardmaster.app.draughts
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val DraughtsLight = Color(0xFFE8DCC2)
+private val DraughtsDark = Color(0xFF788C78)
+private val DraughtsSelected = Color(0xFFC5A66A)
+private val DraughtsTarget = Color(0xFFB6C99A)
+private val DraughtsPaper = Color(0xFFEDE9DC)
+private val DraughtsMuted = Color(0xFF9EAA9F)
+private val DraughtsBrass = Color(0xFFC5A66A)
+
+@Composable
+fun DraughtsGameScreen(onBack: () -> Unit) {
+    val rules = DraughtsVariants.ENGLISH
+    var position by remember { mutableStateOf(DraughtsPosition.initial(rules)) }
+    val history = remember { mutableStateListOf(position) }
+    val moves = remember { mutableStateListOf<String>() }
+    var selected by remember { mutableStateOf<Int?>(null) }
+
+    val legal = position.legalMoves(rules)
+    val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
+    val gameOver = DraughtsEngine.isGameOver(position, rules)
+    val status = if (gameOver) {
+        if (position.sideToMove == DraughtsSide.WHITE) "Black wins" else "White wins"
+    } else if (position.sideToMove == DraughtsSide.WHITE) "White to move" else "Black to move"
+
+    fun play(move: DraughtsMove) {
+        position = position.play(move, rules)
+        history.add(position)
+        moves.add(
+            "${squareLabel(move.from, position.size)} ${if (move.isCapture) "×" else "–"} ${squareLabel(move.destination, position.size)}" +
+                if (move.landings.size > 1) " (${move.landings.size} jumps)" else ""
+        )
+        selected = null
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹  BACK", color = DraughtsBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
+            Spacer(Modifier.weight(1f))
+            Text("DRAUGHTS · ENGLISH", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
+        Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayerLabel("BLACK", position.sideToMove == DraughtsSide.BLACK, Modifier.weight(1f))
+            PlayerLabel("WHITE", position.sideToMove == DraughtsSide.WHITE, Modifier.weight(1f))
+        }
+        Column(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
+            for (row in 0 until position.size) {
+                Row(modifier = Modifier.weight(1f)) {
+                    for (col in 0 until position.size) {
+                        val square = row * position.size + col
+                        val playable = (row + col) % rules.darkSquareParity == 0
+                        val piece = position.board[square]
+                        val isSelected = selected == square
+                        val isTarget = selectedMoves.any { it.destination == square }
+                        val colour = when {
+                            !playable -> Color(0xFFCEC6B6)
+                            isSelected -> DraughtsSelected
+                            isTarget -> DraughtsTarget
+                            else -> DraughtsDark
+                        }
+                        Box(
+                            modifier = Modifier.weight(1f).aspectRatio(1f).background(colour)
+                                .clickable(enabled = playable && !gameOver) {
+                                    val chosen = selectedMoves.firstOrNull { it.destination == square }
+                                    when {
+                                        chosen != null -> play(chosen)
+                                        piece != '.' && piece.lowercaseChar() ==
+                                            if (position.sideToMove == DraughtsSide.WHITE) 'w' else 'b' -> selected = square
+                                        else -> selected = null
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != '.') {
+                                val white = piece.lowercaseChar() == 'w'
+                                Box(
+                                    modifier = Modifier.fillMaxSize(0.78f).background(
+                                        if (white) Color(0xFFF7F2E7) else Color(0xFF202A24),
+                                        CircleShape
+                                    ).padding(2.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (piece.isUpperCase()) "♛" else "●",
+                                        color = if (white) Color(0xFF29372E) else Color(0xFFEDE9DC),
+                                        fontSize = if (position.size == 10) 18.sp else 23.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            } else if (isTarget) {
+                                Box(Modifier.fillMaxSize(0.25f).background(Color(0x99708050), CircleShape))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                position = DraughtsPosition.initial(rules)
+                history.clear(); history.add(position)
+                moves.clear(); selected = null
+            }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF101713))) {
+                Text("New game")
+            }
+            TextButton(onClick = {
+                if (history.size > 1) {
+                    history.removeAt(history.lastIndex)
+                    position = history.last()
+                    if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
+                    selected = null
+                }
+            }, enabled = history.size > 1) { Text("Undo", color = DraughtsPaper) }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("MOVE HISTORY", color = DraughtsMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(if (moves.isEmpty()) "Moves will appear here." else moves.takeLast(5).joinToString("   "), color = DraughtsPaper, fontSize = 12.sp)
+            }
+        }
+        Text("Local two-player · English/American rules", color = DraughtsMuted, fontSize = 11.sp)
+    }
+}
+
+private fun squareLabel(square: Int, size: Int): String =
+    "${'a' + square % size}${size - square / size}"
+
+@Composable
+private fun PlayerLabel(label: String, active: Boolean, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(
+        containerColor = if (active) Color(0xFF29392F) else Color(0xFF1B2821)
+    )) {
+        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+            Text(label, color = if (active) DraughtsBrass else DraughtsMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(if (active) "To move" else "Waiting", color = DraughtsPaper, fontSize = 12.sp)
+        }
+    }
+}
