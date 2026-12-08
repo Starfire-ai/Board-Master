@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 
 private val GoWood = Color(0xFFD8B77D)
 private val GoGrid = Color(0xFF58452F)
@@ -45,13 +46,18 @@ private val GoPanel = Color(0xFF1B2821)
 
 @Composable
 fun GoGameScreen(onBack: () -> Unit) {
-    var size by remember { mutableStateOf(9) }
-    var rules by remember { mutableStateOf(GoRulesets.JAPANESE) }
-    var komi by remember { mutableStateOf(6.5) }
-    var position by remember { mutableStateOf(GoPosition.initial(size, rules)) }
-    val history = remember { mutableStateListOf(position) }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("boardmaster_go_local", 0) }
+    var size by remember { mutableStateOf(prefs.getInt("size", 9).let { if (it in listOf(9, 13, 19)) it else 9 }) }
+    var rules by remember { mutableStateOf(loadGoRules(prefs.getString("rules", "japanese"), prefs.getString("scoring", null))) }
+    var komi by remember { mutableStateOf(prefs.getFloat("komi", defaultGoKomi(rules).toFloat()).toDouble()) }
+    val restored = remember(prefs) { loadGoHistory(prefs, size) }
+    val history = remember { mutableStateListOf<GoPosition>().apply { addAll(restored) } }
+    var position by remember { mutableStateOf(history.last()) }
     var notice by remember { mutableStateOf<String?>(null) }
-    var deadMarks by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var deadMarks by remember {
+        mutableStateOf(prefs.getString("dead_marks", "").orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toSet())
+    }
     var resignedBy by remember { mutableStateOf<Boolean?>(null) }
     var confirmResign by remember { mutableStateOf(false) }
 
@@ -75,6 +81,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 history.add(position)
                 notice = null
                 deadMarks = emptySet()
+                saveGame()
             }
             .onFailure { notice = it.message ?: "That move is not legal." }
     }
@@ -118,9 +125,9 @@ fun GoGameScreen(onBack: () -> Unit) {
                 komi = when (next.id) { "japanese" -> 6.5; "new_zealand" -> 7.0; else -> 7.5 }
                 resetGame()
             }) { Text(rules.id.replace('_', ' ').uppercase(), color = GoBrass) }
-            TextButton(onClick = { komi = (komi - 0.5).coerceAtLeast(0.0) }) { Text("−", color = GoPaper) }
+            TextButton(onClick = { komi = (komi - 0.5).coerceAtLeast(0.0); saveGame() }) { Text("−", color = GoPaper) }
             Text("Komi $komi", color = GoMuted, fontSize = 11.sp)
-            TextButton(onClick = { komi += 0.5 }) { Text("+", color = GoPaper) }
+            TextButton(onClick = { komi += 0.5; saveGame() }) { Text("+", color = GoPaper) }
         }
         val boardSize = size
         Box(
@@ -150,6 +157,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                                         if (gameOver) {
                                             val group = GoEngine.groupStones(position, point)
                                             deadMarks = if (point in deadMarks) deadMarks - group else deadMarks + group
+                                            saveGame()
                                         } else play(GoMove(point))
                                     },
                                 contentAlignment = Alignment.Center
@@ -178,6 +186,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                     position = history.last()
                     notice = null
                     deadMarks = emptySet()
+                    saveGame()
                 }
             }, enabled = history.size > 1) { Text("Undo", color = GoPaper) }
             TextButton(onClick = { resetGame() }) { Text("New game", color = GoPaper) }
@@ -188,11 +197,13 @@ fun GoGameScreen(onBack: () -> Unit) {
                 TextButton(onClick = {
                     position = GoEngine.finish(position)
                     history.add(position)
+                    saveGame()
                 }) { Text("Agree to finish", color = GoBrass) }
                 TextButton(onClick = {
                     position = GoEngine.resume(position)
                     history.add(position)
                     deadMarks = emptySet()
+                    saveGame()
                 }) { Text("Resume play", color = GoPaper) }
             }
         }
@@ -202,6 +213,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 position = GoEngine.resume(position)
                 history.add(position)
                 deadMarks = emptySet()
+                saveGame()
             }) { Text("Resume play", color = GoPaper) }
         }
         if (rules.id == "aga") {
@@ -231,4 +243,69 @@ fun GoGameScreen(onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmResign = false }) { Text("Cancel") } }
         )
     }
+}
+
+private fun loadGoRules(id: String?, scoring: String?): GoRuleset {
+    val base = when (id) {
+        "chinese" -> GoRulesets.CHINESE
+        "aga" -> GoRulesets.AGA
+        "new_zealand" -> GoRulesets.NEW_ZEALAND
+        else -> GoRulesets.JAPANESE
+    }
+    val selectedScoring = runCatching { GoScoring.valueOf(scoring ?: base.scoring.name) }.getOrDefault(base.scoring)
+    return base.copy(scoring = selectedScoring)
+}
+
+private fun defaultGoKomi(rules: GoRuleset): Double = when (rules.id) {
+    "japanese" -> 6.5
+    "new_zealand" -> 7.0
+    else -> 7.5
+}
+
+private fun GoPosition.toSaveToken(): String =
+    "${size}|${GoEngine.boardKey(board)}|${blackToMove}|${prisonersBlack}|${prisonersWhite}|${consecutivePasses}|${finished}"
+
+private data class SavedGoState(
+    val board: IntArray,
+    val blackToMove: Boolean,
+    val prisonersBlack: Int,
+    val prisonersWhite: Int,
+    val consecutivePasses: Int,
+    val finished: Boolean
+)
+
+private fun loadGoHistory(prefs: android.content.SharedPreferences, size: Int): List<GoPosition> {
+    val tokens = prefs.getString("positions", null)?.split('\\n').orEmpty()
+    if (tokens.isEmpty()) return listOf(GoPosition.initial(size, GoRulesets.JAPANESE))
+    return runCatching {
+        val parsed = tokens.map { token ->
+            val parts = token.split('|')
+            require(parts.size == 7 && parts[0].toInt() == size)
+            require(parts[1].length == size * size && parts[1].all { it in "012" })
+            SavedGoState(
+                board = IntArray(parts[1].length) { parts[1][it].digitToInt() },
+                blackToMove = parts[2].toBooleanStrict(),
+                prisonersBlack = parts[3].toInt().coerceAtLeast(0),
+                prisonersWhite = parts[4].toInt().coerceAtLeast(0),
+                consecutivePasses = parts[5].toInt().coerceAtLeast(0),
+                finished = parts[6].toBooleanStrict()
+            )
+        }
+        parsed.mapIndexed { index, state ->
+            val previousKey = if (index > 0) GoEngine.boardKey(parsed[index - 1].board) else null
+            val prior = parsed.take(index + 1)
+            GoPosition(
+                size = size,
+                board = state.board,
+                blackToMove = state.blackToMove,
+                prisonersBlack = state.prisonersBlack,
+                prisonersWhite = state.prisonersWhite,
+                consecutivePasses = state.consecutivePasses,
+                previousBoardKey = previousKey,
+                historyPositionKeys = prior.map { GoEngine.boardKey(it.board) },
+                historySituationKeys = prior.map { "${GoEngine.boardKey(it.board)}|${if (it.blackToMove) "B" else "W"}" },
+                finished = state.finished
+            )
+        }
+    }.getOrElse { listOf(GoPosition.initial(size, GoRulesets.JAPANESE)) }
 }
