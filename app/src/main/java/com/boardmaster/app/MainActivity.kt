@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES }
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, CHESS }
 
 @Composable
 private fun BoardMasterRoot() {
@@ -104,6 +104,7 @@ private fun BoardMasterRoot() {
                             Screen.CREATE_ACCOUNT -> "Create your account."
                             Screen.SIGN_IN -> "Welcome back."
                             Screen.GAMES -> "Choose your game."
+                            Screen.CHESS -> "Chess."
                         },
                         color = Paper, fontSize = 27.sp, fontWeight = FontWeight.SemiBold
                     )
@@ -185,10 +186,13 @@ private fun BoardMasterRoot() {
                     }
                     SecondaryAction("Back") { screen = if (userId != null) Screen.GAMES else Screen.WELCOME; notice = null }
                 }
+                Screen.CHESS -> {
+                    ChessGameScreen(onBack = { screen = Screen.GAMES })
+                }
                 Screen.GAMES -> {
                     Text("Signed in as " + if (guest) "guest" else "registered player", color = Muted, fontSize = 13.sp)
                     Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess" }
+                    GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess"; screen = Screen.CHESS }
                     GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts" }
                     GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go" }
                     selectedGame?.let { Text(it + " is selected. Its playable game engine is still under development.", color = Brass, fontSize = 12.sp) }
