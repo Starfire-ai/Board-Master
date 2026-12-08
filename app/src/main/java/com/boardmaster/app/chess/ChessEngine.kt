@@ -302,3 +302,51 @@ fun parseSquare(name: String): Int {
     require(name.length == 2 && name[0] in 'a'..'h' && name[1] in '1'..'8') { "Invalid square: $name" }
     return (name[1] - '1') * 8 + (name[0] - 'a')
 }
+
+
+/**
+ * FIDE draw conditions that depend on the position or the sequence of positions.
+ * Repetition accepts the complete position history, including the current position.
+ */
+object ChessDrawRules {
+    fun positionKey(position: ChessPosition): String {
+        val placement = position.board.concatToString()
+        val effectiveEnPassant = position.enPassant?.takeIf { target ->
+            position.legalMoves().any { it.isEnPassant && it.to == target }
+        }
+        return listOf(
+            placement,
+            if (position.whiteToMove) "w" else "b",
+            position.castling.toSortedSet().joinToString(""),
+            effectiveEnPassant?.let(::squareName) ?: "-"
+        ).joinToString("|")
+    }
+
+    fun isThreefoldRepetition(history: List<ChessPosition>): Boolean {
+        val current = history.lastOrNull() ?: return false
+        val key = positionKey(current)
+        return history.count { positionKey(it) == key } >= 3
+    }
+
+    /** A player may claim a draw after 50 moves by each side without a pawn move or capture. */
+    fun canClaimFiftyMoveDraw(position: ChessPosition): Boolean =
+        position.halfmoveClock >= 100 && !ChessRules.isCheckmate(position)
+
+    /** The game is automatically drawn after 75 moves by each side, unless the last move checkmated. */
+    fun isSeventyFiveMoveDraw(position: ChessPosition): Boolean =
+        position.halfmoveClock >= 150 && !ChessRules.isCheckmate(position)
+
+    fun isInsufficientMaterial(position: ChessPosition): Boolean {
+        val pieces = position.board.filter { it != '.' }
+        if (pieces.any { it.lowercaseChar() in "pqr" }) return false
+        val minors = pieces.filter { it.lowercaseChar() in "bn" }
+        if (minors.isEmpty()) return true
+        if (minors.size == 1) return true
+        if (minors.all { it.lowercaseChar() == 'b' }) {
+            val bishopSquares = position.board.indices.filter { position.board[it].lowercaseChar() == 'b' }
+            val squareColours = bishopSquares.map { (it / 8 + it % 8) % 2 }.toSet()
+            return squareColours.size == 1
+        }
+        return false
+    }
+}
