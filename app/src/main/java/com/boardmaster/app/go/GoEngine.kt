@@ -73,7 +73,7 @@ object GoEngine {
         require(position.size == 9 || position.size == 13 || position.size == 19)
         require(position.board.size == position.size * position.size)
         require(!position.finished) { "The game has been finished" }
-        require(position.consecutivePasses < 2 || rules.endByAgreement) { "Both players have passed; resume or finish the game" }
+        require(position.consecutivePasses < 2) { "Both players have passed; resume or finish the game" }
         if (move.isPass) return pass(position, rules)
         val point = requireNotNull(move.point)
         require(point in position.board.indices && position.board[point] == 0) { "Intersection is occupied or outside the board" }
@@ -138,7 +138,7 @@ object GoEngine {
     }
 
     fun legalMoves(position: GoPosition, rules: GoRuleset): List<GoMove> {
-        if (position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement)) return emptyList()
+        if (position.finished || position.consecutivePasses >= 2) return emptyList()
         return position.board.indices.asSequence()
             .filter { position.board[it] == 0 }
             .map { GoMove(it) }
@@ -148,7 +148,7 @@ object GoEngine {
 
     fun pass(position: GoPosition, rules: GoRuleset): GoPosition {
         require(!position.finished) { "The game has been finished" }
-        require(position.consecutivePasses < 2 || rules.endByAgreement) { "Both players have already passed" }
+        require(position.consecutivePasses < 2) { "Both players have already passed" }
         val nextBlackToMove = !position.blackToMove
         var blackPrisoners = position.prisonersBlack
         var whitePrisoners = position.prisonersWhite
