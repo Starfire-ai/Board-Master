@@ -43,4 +43,16 @@ object ChessNotation {
             else -> ""
         }
     }
+    fun toPgn(sanMoves: List<String>, result: String = "*"): String {
+        require(result in setOf("1-0", "0-1", "1/2-1/2", "*")) { "Invalid PGN result" }
+        return buildString {
+            sanMoves.chunked(2).forEachIndexed { index, pair ->
+                append(index + 1).append(". ").append(pair.first())
+                if (pair.size > 1) append(' ').append(pair[1])
+                append(' ')
+            }
+            append(result)
+        }
+    }
+
 }
