@@ -69,9 +69,10 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val gameOver = checkmate || automaticDraw || drawClaimed
 
     fun play(move: ChessMove) {
+        val notation = ChessNotation.toSan(position, move)
         position = position.play(move)
         positions.add(position)
-        moves.add(move.toUci())
+        moves.add(notation)
         selected = null
     }
 
