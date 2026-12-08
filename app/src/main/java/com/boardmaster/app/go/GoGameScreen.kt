@@ -112,17 +112,18 @@ fun GoGameScreen(onBack: () -> Unit) {
             Text("Komi $komi", color = GoMuted, fontSize = 11.sp)
             TextButton(onClick = { komi += 0.5 }) { Text("+", color = GoPaper) }
         }
+        val boardSize = size
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(GoWood).padding(10.dp)
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val step = size.width / (this@GoGameScreenSize(size).toFloat() - 1f)
-                for (index in 0 until this@GoGameScreenSize(size)) {
+                val step = size.width / (boardSize.toFloat() - 1f)
+                for (index in 0 until boardSize) {
                     val x = index * step
                     drawLine(GoGrid, Offset(x, 0f), Offset(x, this.size.height), strokeWidth = 1.4f)
                     drawLine(GoGrid, Offset(0f, x), Offset(this.size.width, x), strokeWidth = 1.4f)
                 }
-                val star = when (this@GoGameScreenSize(size)) { 9 -> listOf(2, 4, 6); 13 -> listOf(3, 6, 9); else -> listOf(3, 9, 15) }
+                val star = when (boardSize) { 9 -> listOf(2, 4, 6); 13 -> listOf(3, 6, 9); else -> listOf(3, 9, 15) }
                 for (row in star) for (col in star) {
                     drawCircle(GoGrid, radius = 2.8f, center = Offset(col * step, row * step))
                 }
