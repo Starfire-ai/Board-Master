@@ -4,7 +4,15 @@ package com.boardmaster.app.chess
 object ChessNotation {
     fun toSan(position: ChessPosition, move: ChessMove): String {
         require(move in position.legalMoves()) { "Cannot write notation for an illegal move" }
-        if (move.isCastle) return if (move.to > move.from) "O-O" else "O-O-O"
+        if (move.isCastle) {
+            val castle = if (move.to > move.from) "O-O" else "O-O-O"
+            val next = position.play(move)
+            return castle + when {
+                ChessRules.isCheckmate(next) -> "#"
+                next.isInCheck() -> "+"
+                else -> ""
+            }
+        }
 
         val piece = position.board[move.from]
         val isPawn = piece.lowercaseChar() == 'p'
