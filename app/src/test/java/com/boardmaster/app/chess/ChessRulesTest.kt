@@ -42,4 +42,34 @@ class ChessRulesTest {
         }
         assertTrue(ChessRules.isCheckmate(p))
     }
+    @Test fun threefoldRepetitionCountsRepeatedPositions() {
+        var position = ChessPosition.initial()
+        val history = mutableListOf(position)
+        repeat(2) {
+            listOf("g1f3", "g8f6", "f3g1", "f6g8").forEach { uci ->
+                position = position.play(position.legalMoves().first { it.toUci() == uci })
+                history += position
+            }
+        }
+        assertTrue(ChessDrawRules.isThreefoldRepetition(history))
+    }
+
+    @Test fun fiftyAndSeventyFiveMoveThresholdsAreDistinct() {
+        val claimable = ChessPosition.fromFen("4k3/8/8/8/8/8/8/4K3 w - - 100 51")
+        val automatic = claimable.copy(halfmoveClock = 150)
+        assertTrue(ChessDrawRules.canClaimFiftyMoveDraw(claimable))
+        assertFalse(ChessDrawRules.isSeventyFiveMoveDraw(claimable))
+        assertTrue(ChessDrawRules.isSeventyFiveMoveDraw(automatic))
+    }
+
+    @Test fun loneMinorPieceAgainstKingIsInsufficientMaterial() {
+        val position = ChessPosition.fromFen("4k3/8/8/8/8/8/8/3BK3 w - - 0 1")
+        assertTrue(ChessDrawRules.isInsufficientMaterial(position))
+    }
+
+    @Test fun oppositeColourBishopsAreNotAutomaticallyInsufficient() {
+        val position = ChessPosition.fromFen("4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1")
+        assertFalse(ChessDrawRules.isInsufficientMaterial(position))
+    }
+
 }
