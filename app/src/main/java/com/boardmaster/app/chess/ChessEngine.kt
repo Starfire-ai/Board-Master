@@ -248,7 +248,7 @@ object ChessRules {
         }
         if (queenSide in p.castling) {
             val rook = if (white) 0 else 56
-            if (p.board[rook] == if (white) 'R' else 'r' &&
+            if (p.board[rook] == (if (white) 'R' else 'r') &&
                 p.board[home - 1] == '.' && p.board[home - 2] == '.' && p.board[home - 3] == '.' &&
                 !isSquareAttacked(p, home - 1, enemy) && !isSquareAttacked(p, home - 2, enemy)
             ) moves += ChessMove(home, home - 2, isCastle = true)
