@@ -54,12 +54,19 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var selected by remember { mutableStateOf<Int?>(null) }
     var promotionMove by remember { mutableStateOf<ChessMove?>(null) }
     var boardFlipped by remember { mutableStateOf(false) }
+    var drawClaimed by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves()
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
     val checkmate = ChessRules.isCheckmate(position)
     val stalemate = ChessRules.isStalemate(position)
     val checked = position.isInCheck()
+    val fivefoldDraw = ChessDrawRules.isFivefoldRepetition(positions)
+    val seventyFiveMoveDraw = ChessDrawRules.isSeventyFiveMoveDraw(position)
+    val insufficientMaterial = ChessDrawRules.isInsufficientMaterial(position)
+    val canClaimDraw = ChessDrawRules.isThreefoldRepetition(positions) || ChessDrawRules.canClaimFiftyMoveDraw(position)
+    val automaticDraw = stalemate || fivefoldDraw || seventyFiveMoveDraw || insufficientMaterial
+    val gameOver = checkmate || automaticDraw || drawClaimed
 
     fun play(move: ChessMove) {
         position = position.play(move)
@@ -81,11 +88,15 @@ fun ChessGameScreen(onBack: () -> Unit) {
         Text(
             when {
                 checkmate -> if (position.whiteToMove) "Black wins by checkmate" else "White wins by checkmate"
+                drawClaimed -> "Draw claimed by player"
                 stalemate -> "Draw by stalemate"
+                fivefoldDraw -> "Draw by fivefold repetition"
+                seventyFiveMoveDraw -> "Draw by 75-move rule"
+                insufficientMaterial -> "Draw by insufficient material"
                 checked -> if (position.whiteToMove) "White to move · Check" else "Black to move · Check"
                 else -> if (position.whiteToMove) "White to move" else "Black to move"
             },
-            color = if (checkmate || stalemate || checked) ChessBrass else ChessPaper,
+            color = if (gameOver || checked) ChessBrass else ChessPaper,
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,7 +125,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         Box(
                             modifier = Modifier.weight(1f).aspectRatio(1f)
                                 .background(cellColor)
-                                .clickable(enabled = !checkmate && !stalemate) {
+                                .clickable(enabled = !gameOver) {
                                     val chosenMove = selectedMoves.firstOrNull { it.to == square }
                                     when {
                                         chosenMove != null -> {
@@ -154,7 +165,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             Button(onClick = {
                 position = ChessPosition.initial()
                 positions.clear(); positions.add(position)
-                moves.clear(); selected = null; promotionMove = null
+                moves.clear(); selected = null; promotionMove = null; drawClaimed = false
             }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF101713))) {
                 Text("New game")
             }
@@ -163,8 +174,12 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 position = positions.last()
                 if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
                 selected = null
+                drawClaimed = false
             }
             OutlinedAction("Flip", enabled = true) { boardFlipped = !boardFlipped }
+        }
+        if (!gameOver && canClaimDraw) {
+            OutlinedAction("Claim draw", enabled = true) { drawClaimed = true }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -178,7 +193,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text("Local two-player · Standard chess rules", color = ChessMuted, fontSize = 11.sp)
+        Text("Local two-player · Standard chess rules and draw claims", color = ChessMuted, fontSize = 11.sp)
     }
 
     promotionMove?.let { pending ->
