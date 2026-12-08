@@ -51,15 +51,18 @@ fun GoGameScreen(onBack: () -> Unit) {
     var position by remember { mutableStateOf(GoPosition.initial(size, rules)) }
     val history = remember { mutableStateListOf(position) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var deadMarks by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
-    val gameOver = position.consecutivePasses >= 2
-    val score = if (gameOver) GoEngine.score(position, rules, komi) else null
+    val waitingForAgreement = position.consecutivePasses >= 2 && rules.endByAgreement && !position.finished
+    val gameOver = position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement)
+    val score = if (gameOver) GoEngine.score(position, rules, komi, deadMarks) else null
 
     fun resetGame() {
         position = GoPosition.initial(size, rules)
         history.clear()
         history.add(position)
         notice = null
+        deadMarks = emptySet()
     }
 
     fun play(move: GoMove) {
@@ -68,6 +71,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 position = it
                 history.add(position)
                 notice = null
+                deadMarks = emptySet()
             }
             .onFailure { notice = it.message ?: "That move is not legal." }
     }
@@ -85,6 +89,7 @@ fun GoGameScreen(onBack: () -> Unit) {
         Text(
             when {
                 gameOver -> "Game complete · both players passed"
+            waitingForAgreement -> "Both players passed · agree or resume"
                 position.blackToMove -> "Black to move"
                 else -> "White to move"
             },
@@ -136,14 +141,19 @@ fun GoGameScreen(onBack: () -> Unit) {
                             val stone = position.board[point]
                             Box(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clickable(enabled = !gameOver && stone == 0) { play(GoMove(point)) },
+                                    .clickable(enabled = if (gameOver) stone != 0 else !waitingForAgreement && stone == 0) {
+                                        if (gameOver) {
+                                            val group = GoEngine.groupStones(position, point)
+                                            deadMarks = if (point in deadMarks) deadMarks - group else deadMarks + group
+                                        } else play(GoMove(point))
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (stone != 0) {
                                     Box(
                                         Modifier.size(if (size == 19) 18.dp else if (size == 13) 23.dp else 27.dp)
                                             .background(if (stone == 1) Color(0xFF171A18) else Color(0xFFF6F2E8), CircleShape)
-                                            .border(0.7.dp, Color(0x55000000), CircleShape)
+                                            .border(if (point in deadMarks) 2.dp else 0.7.dp, if (point in deadMarks) Color(0xFFD65B52) else Color(0x55000000), CircleShape)
                                     )
                                 }
                             }
@@ -153,7 +163,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { play(GoMove.pass()) }, enabled = !gameOver,
+            Button(onClick = { play(GoMove.pass()) }, enabled = !gameOver && !waitingForAgreement,
                 modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = GoBrass, contentColor = Color(0xFF101713))) {
                 Text("Pass")
             }
@@ -162,9 +172,31 @@ fun GoGameScreen(onBack: () -> Unit) {
                     history.removeAt(history.lastIndex)
                     position = history.last()
                     notice = null
+                    deadMarks = emptySet()
                 }
             }, enabled = history.size > 1) { Text("Undo", color = GoPaper) }
             TextButton(onClick = { resetGame() }) { Text("New game", color = GoPaper) }
+        }
+        if (waitingForAgreement) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    position = GoEngine.finish(position)
+                    history.add(position)
+                }) { Text("Agree to finish", color = GoBrass) }
+                TextButton(onClick = {
+                    position = GoEngine.resume(position)
+                    history.add(position)
+                    deadMarks = emptySet()
+                }) { Text("Resume play", color = GoPaper) }
+            }
+        }
+        if (gameOver) {
+            Text("Tap dead groups to mark or unmark them. Both players should agree.", color = GoMuted, fontSize = 10.sp)
+            TextButton(onClick = {
+                position = GoEngine.resume(position)
+                history.add(position)
+                deadMarks = emptySet()
+            }) { Text("Resume play", color = GoPaper) }
         }
         if (rules.id == "aga") {
             TextButton(onClick = {
