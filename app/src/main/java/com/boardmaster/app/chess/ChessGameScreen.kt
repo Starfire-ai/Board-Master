@@ -133,6 +133,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     }
 
     fun play(move: ChessMove) {
+        val moverWhite = position.whiteToMove
         val notation = ChessNotation.toSan(position, move)
         if (selectedClock != null) {
             if (position.whiteToMove) whiteSeconds += selectedClock!!.increment
@@ -140,6 +141,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             clockStarted = true
         }
         position = position.play(move)
+        if (drawOfferBy != null && drawOfferBy != moverWhite) drawOfferBy = null
         positions.add(position)
         moves.add(notation)
         selected = null
