@@ -74,7 +74,9 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     }
 
     fun play(move: DraughtsMove) {
+        val mover = position.sideToMove
         position = position.play(move, rules)
+        if (drawOfferBy != null && drawOfferBy != mover) drawOfferBy = null
         history.add(position)
         moves.add(
             "${squareLabel(move.from, position.size)} ${if (move.isCapture) "×" else "–"} ${squareLabel(move.destination, position.size)}" +
@@ -180,7 +182,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         }
         if (!gameOver) {
             when {
-                drawOfferBy == null -> TextButton(onClick = { drawOfferBy = if (position.sideToMove == DraughtsSide.WHITE) DraughtsSide.BLACK else DraughtsSide.WHITE }) {
+                drawOfferBy == null -> TextButton(onClick = { drawOfferBy = position.sideToMove }) {
                     Text("Offer draw", color = DraughtsPaper)
                 }
                 drawOfferBy != position.sideToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
