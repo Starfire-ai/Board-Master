@@ -84,4 +84,13 @@ class ChessRulesTest {
         assertTrue(ChessDrawRules.isFivefoldRepetition(history))
     }
 
+    @Test fun fenRejectsInvalidEmptySquareDigitsAndMissingKings() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ChessPosition.fromFen("9/8/8/8/8/8/8/4K2k w - - 0 1")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ChessPosition.fromFen("8/8/8/8/8/8/8/4K3 w - - 0 1")
+        }
+    }
+
 }
