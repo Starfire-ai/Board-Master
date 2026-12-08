@@ -1,5 +1,7 @@
 package com.boardmaster.app.draughts
 
+import com.boardmaster.app.settings.loadBoardPalette
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +49,7 @@ private val DraughtsBrass = Color(0xFFC5A66A)
 @Composable
 fun DraughtsGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val palette = remember(context) { loadBoardPalette(context) }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
     var rules by remember { mutableStateOf(loadDraughtsRules(prefs.getString("rules", "english"))) }
     val restored = remember(prefs) { loadDraughtsHistory(prefs, rules) }
@@ -170,10 +173,10 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                         val isSelected = selected == square
                         val isTarget = selectedMoves.any { it.destination == square }
                         val colour = when {
-                            !playable -> Color(0xFFCEC6B6)
+                            !playable -> palette.lightSquare
                             isSelected -> DraughtsSelected
                             isTarget -> DraughtsTarget
-                            else -> DraughtsDark
+                            else -> palette.darkSquare
                         }
                         Box(
                             modifier = Modifier.weight(1f).aspectRatio(1f).background(colour)
