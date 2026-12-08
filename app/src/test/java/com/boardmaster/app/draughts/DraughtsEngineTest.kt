@@ -140,4 +140,14 @@ class DraughtsEngineTest {
         assertNull(DraughtsAi.chooseMove(empty, DraughtsVariants.ENGLISH, 1))
     }
 
+    @Test fun offlineAiNeverIgnoresAForcedCapture() {
+        val board = board(8)
+        board[square(8, 2, 1)] = 'b'
+        board[square(8, 3, 2)] = 'w'
+        val position = DraughtsPosition(8, board, DraughtsSide.BLACK)
+        val result = DraughtsAi.chooseMove(position, DraughtsVariants.ENGLISH, 1)
+        assertNotNull(result)
+        assertTrue(result!!.move.isCapture)
+    }
+
 }
