@@ -76,7 +76,11 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         }
         Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         TextButton(onClick = {
-            rules = if (rules.id == "english") DraughtsVariants.INTERNATIONAL else DraughtsVariants.ENGLISH
+            rules = when (rules.id) {
+                "english" -> DraughtsVariants.INTERNATIONAL
+                "international" -> DraughtsVariants.RUSSIAN
+                else -> DraughtsVariants.ENGLISH
+            }
             position = DraughtsPosition.initial(rules)
             history.clear(); history.add(position)
             moves.clear(); selected = null
