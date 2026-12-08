@@ -140,4 +140,17 @@ class GoEngineTest {
         }
     }
 
+    @Test fun sgfExporterWritesBoardSizeRulesKomiAndPasses() {
+        val sgf = GoNotation.toSgf(
+            9,
+            GoRulesets.JAPANESE,
+            6.5,
+            listOf(
+                GoRecordedMove(black = true, point = point(9, 2, 3)),
+                GoRecordedMove(black = false, point = null)
+            )
+        )
+        assertEquals("(;GM[1]FF[4]CA[UTF-8]AP[BoardMaster]SZ[9]KM[6.5]RU[Japanese];B[dc];W[])", sgf)
+    }
+
 }
