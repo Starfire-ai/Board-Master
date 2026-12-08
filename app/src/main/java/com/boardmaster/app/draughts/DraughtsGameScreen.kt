@@ -107,8 +107,8 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             val move = withContext(Dispatchers.Default) {
                 DraughtsAi.chooseMove(snapshot, rules, aiLevel)?.move
             }
-            if (position === snapshot && move != null) play(move)
             aiThinking = false
+            if (position === snapshot && move != null) play(move)
         }
     }
 
@@ -214,13 +214,15 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             }, enabled = history.size > 1 && !vsAi) { Text("Undo", color = DraughtsPaper) }
         }
         if (!gameOver) {
-            when {
-                drawOfferBy == null -> TextButton(onClick = { drawOfferBy = position.sideToMove }) {
-                    Text("Offer draw", color = DraughtsPaper)
-                }
-                drawOfferBy != position.sideToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { agreedDraw = true }) { Text("Accept draw", color = DraughtsBrass) }
-                    TextButton(onClick = { drawOfferBy = null }) { Text("Decline draw", color = DraughtsPaper) }
+            if (!vsAi) {
+                when {
+                    drawOfferBy == null -> TextButton(onClick = { drawOfferBy = position.sideToMove }) {
+                        Text("Offer draw", color = DraughtsPaper)
+                    }
+                    drawOfferBy != position.sideToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { agreedDraw = true }) { Text("Accept draw", color = DraughtsBrass) }
+                        TextButton(onClick = { drawOfferBy = null }) { Text("Decline draw", color = DraughtsPaper) }
+                    }
                 }
             }
             TextButton(onClick = { confirmResign = true }) { Text("Resign", color = DraughtsPaper) }
