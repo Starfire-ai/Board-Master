@@ -55,6 +55,10 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var promotionMove by remember { mutableStateOf<ChessMove?>(null) }
     var boardFlipped by remember { mutableStateOf(false) }
     var drawClaimed by remember { mutableStateOf(false) }
+    var drawOfferBy by remember { mutableStateOf<Boolean?>(null) }
+    var agreedDraw by remember { mutableStateOf(false) }
+    var resignedBy by remember { mutableStateOf<Boolean?>(null) }
+    var confirmResign by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves()
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -66,7 +70,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val insufficientMaterial = ChessDrawRules.isInsufficientMaterial(position)
     val canClaimDraw = ChessDrawRules.isThreefoldRepetition(positions) || ChessDrawRules.canClaimFiftyMoveDraw(position)
     val automaticDraw = stalemate || fivefoldDraw || seventyFiveMoveDraw || insufficientMaterial
-    val gameOver = checkmate || automaticDraw || drawClaimed
+    val gameOver = checkmate || automaticDraw || drawClaimed || agreedDraw || resignedBy != null
 
     fun play(move: ChessMove) {
         val notation = ChessNotation.toSan(position, move)
@@ -89,7 +93,10 @@ fun ChessGameScreen(onBack: () -> Unit) {
         Text(
             when {
                 checkmate -> if (position.whiteToMove) "Black wins by checkmate" else "White wins by checkmate"
-                drawClaimed -> "Draw claimed by player"
+                drawClaimed -> "Draw claimed under FIDE rules"
+                agreedDraw -> "Draw by agreement"
+                resignedBy == true -> "White resigned · Black wins"
+                resignedBy == false -> "Black resigned · White wins"
                 stalemate -> "Draw by stalemate"
                 fivefoldDraw -> "Draw by fivefold repetition"
                 seventyFiveMoveDraw -> "Draw by 75-move rule"
@@ -167,6 +174,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 position = ChessPosition.initial()
                 positions.clear(); positions.add(position)
                 moves.clear(); selected = null; promotionMove = null; drawClaimed = false
+                drawOfferBy = null; agreedDraw = false; resignedBy = null
             }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF101713))) {
                 Text("New game")
             }
@@ -176,11 +184,23 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
                 selected = null
                 drawClaimed = false
+                drawOfferBy = null; agreedDraw = false; resignedBy = null
             }
             OutlinedAction("Flip", enabled = true) { boardFlipped = !boardFlipped }
         }
         if (!gameOver && canClaimDraw) {
             OutlinedAction("Claim draw", enabled = true) { drawClaimed = true }
+        }
+        if (!gameOver) {
+            when {
+                drawOfferBy == null -> OutlinedAction("Offer draw", enabled = true) { drawOfferBy = position.whiteToMove }
+                drawOfferBy != position.whiteToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedAction("Accept draw", enabled = true) { agreedDraw = true }
+                    OutlinedAction("Decline draw", enabled = true) { drawOfferBy = null }
+                }
+                else -> OutlinedAction("Withdraw draw offer", enabled = true) { drawOfferBy = null }
+            }
+            OutlinedAction("Resign", enabled = true) { confirmResign = true }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -195,6 +215,21 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
         }
         Text("Local two-player · Standard chess rules and draw claims", color = ChessMuted, fontSize = 11.sp)
+    }
+
+    if (confirmResign) {
+        AlertDialog(
+            onDismissRequest = { confirmResign = false },
+            title = { Text("Resign this game?") },
+            text = { Text(if (position.whiteToMove) "White will resign and Black will win." else "Black will resign and White will win.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    resignedBy = position.whiteToMove
+                    confirmResign = false
+                }) { Text("Resign") }
+            },
+            dismissButton = { TextButton(onClick = { confirmResign = false }) { Text("Cancel") } }
+        )
     }
 
     promotionMove?.let { pending ->
