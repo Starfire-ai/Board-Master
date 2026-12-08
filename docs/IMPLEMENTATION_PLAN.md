@@ -15,7 +15,7 @@ This is the execution checklist. A feature is not complete until implementation 
 - [~] English Draughts engine: mandatory captures, multi-capture, promotion, repetition and quiet-king draw tracking; endgame/edge-case audit remains
 - [~] Go engine: groups, liberties, captures, suicide profiles, ko/superko, pass, basic scoring and dead-group marking; complete scoring/dispute procedures remain
 - [x] Separate local gameplay screens for Chess, Draughts and Go
-- [~] Local two-player play; Chess position/move history persists offline, Draughts and Go persistence remains
+- [~] Local two-player play with basic offline position/history persistence in all three games; full replay, statistics and cloud sync remain
 - [~] Clocks, undo and review; Chess clocks and undo plus undo in Draughts/Go; full replay remains
 
 ## Phase 2 — AI and formats
