@@ -4,7 +4,7 @@ This is the execution checklist. A feature is not complete until implementation 
 
 ## Phase 0 — Foundation
 - [x] Android-native project structure and navigation
-- [~] Design system and accessibility (core visual system exists; accessibility review remains)
+- [~] Design system and accessibility (core visual system, shared Classic/Forest/Ocean board palettes and selector exist; accessibility review remains)
 - [ ] Local database, migrations and backup strategy
 - [x] Guest-first onboarding and guest-to-account upgrade foundation
 - [x] Supabase project, initial schema, RLS and client configuration
