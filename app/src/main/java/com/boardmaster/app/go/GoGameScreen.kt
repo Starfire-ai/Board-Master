@@ -71,7 +71,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             .putString("rules", rules.id)
             .putString("scoring", rules.scoring.name)
             .putFloat("komi", komi.toFloat())
-            .putString("positions", history.joinToString("\\n") { it.toSaveToken() })
+            .putString("positions", history.joinToString("\n") { it.toSaveToken() })
             .putString("dead_marks", deadMarks.joinToString(","))
             .apply()
     }
@@ -287,7 +287,7 @@ private data class SavedGoState(
 )
 
 private fun loadGoHistory(prefs: android.content.SharedPreferences, size: Int, rules: GoRuleset): List<GoPosition> {
-    val tokens = prefs.getString("positions", null)?.split('\\n').orEmpty()
+    val tokens = prefs.getString("positions", null)?.split('\n').orEmpty()
     if (tokens.isEmpty()) return listOf(GoPosition.initial(size, rules))
     return runCatching {
         val parsed = tokens.map { token ->
