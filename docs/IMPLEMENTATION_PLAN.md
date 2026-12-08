@@ -24,8 +24,8 @@ This is the execution checklist. A feature is not complete until implementation 
 - [~] Native Draughts negamax/alpha-beta AI with iterative deepening, time budgets and legal-move tests; strength calibration, cancellation and search tuning remain
 - [ ] Difficulty calibration and hint/analysis UX
 - [~] Chess FEN import/export and PGN export; PGN import remains
-- [ ] Go SGF
-- [ ] Draughts notation/native replay format
+- [~] Go SGF export; SGF import/replay remains
+- [~] Draughts numbered notation for 8x8/10x10; import/export replay format remains
 
 ## Phase 3 — Variants
 - [ ] Chess960, Crazyhouse, Three-check, King of the Hill, Antichess, Atomic, Horde, Racing Kings, Bughouse and Crazyhouse 960
