@@ -1,5 +1,7 @@
 package com.boardmaster.app.go
 
+import com.boardmaster.app.settings.loadBoardPalette
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +50,7 @@ private val GoPanel = Color(0xFF1B2821)
 @Composable
 fun GoGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val palette = remember(context) { loadBoardPalette(context) }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_go_local", 0) }
     var size by remember { mutableStateOf(prefs.getInt("size", 9).let { if (it in listOf(9, 13, 19)) it else 9 }) }
     var rules by remember { mutableStateOf(loadGoRules(prefs.getString("rules", "japanese"), prefs.getString("scoring", null))) }
@@ -155,18 +158,18 @@ fun GoGameScreen(onBack: () -> Unit) {
         }
         val boardSize = size
         Box(
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(GoWood).padding(10.dp)
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(palette.wood).padding(10.dp)
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 val step = this.size.width / (boardSize.toFloat() - 1f)
                 for (index in 0 until boardSize) {
                     val x = index * step
-                    drawLine(GoGrid, Offset(x, 0f), Offset(x, this.size.height), strokeWidth = 1.4f)
+                    drawLine(palette.grid, Offset(x, 0f), Offset(x, this.size.height), strokeWidth = 1.4f)
                     drawLine(GoGrid, Offset(0f, x), Offset(this.size.width, x), strokeWidth = 1.4f)
                 }
                 val star = when (boardSize) { 9 -> listOf(2, 4, 6); 13 -> listOf(3, 6, 9); else -> listOf(3, 9, 15) }
                 for (row in star) for (col in star) {
-                    drawCircle(GoGrid, radius = 2.8f, center = Offset(col * step, row * step))
+                    drawCircle(palette.grid, radius = 2.8f, center = Offset(col * step, row * step))
                 }
             }
             Column(Modifier.fillMaxSize()) {
