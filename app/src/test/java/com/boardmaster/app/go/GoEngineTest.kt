@@ -90,4 +90,30 @@ class GoEngineTest {
         assertEquals(2, afterTwo.consecutivePasses)
         assertTrue(afterTwo.legalMoves(GoRulesets.CHINESE).isEmpty())
     }
+    @Test fun newZealandGameRequiresAgreementAfterTwoPasses() {
+        val start = GoPosition.initial(9, GoRulesets.NEW_ZEALAND)
+        val afterPasses = start.play(GoMove.pass(), GoRulesets.NEW_ZEALAND)
+            .play(GoMove.pass(), GoRulesets.NEW_ZEALAND)
+        assertFalse(afterPasses.finished)
+        assertTrue(afterPasses.legalMoves(GoRulesets.NEW_ZEALAND).isEmpty())
+
+        val finished = GoEngine.finish(afterPasses)
+        assertTrue(finished.finished)
+        val resumed = GoEngine.resume(finished)
+        assertFalse(resumed.finished)
+        assertEquals(0, resumed.consecutivePasses)
+    }
+
+    @Test fun deadGroupMarkingRemovesTheWholeGroupAndAwardsPrisoners() {
+        val board = emptyBoard(9)
+        board[point(9, 4, 4)] = 1
+        board[point(9, 4, 5)] = 1
+        val start = position(9, board, rules = GoRulesets.JAPANESE)
+        val dead = GoEngine.groupStones(start, point(9, 4, 4))
+        val score = GoEngine.score(start, GoRulesets.JAPANESE, 6.5, dead)
+
+        assertEquals(2, dead.size)
+        assertEquals(8.5, score.white, 0.001)
+    }
+
 }
