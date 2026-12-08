@@ -225,7 +225,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            TextButton(onClick = { confirmResign = true }) { Text("Resign", color = DraughtsPaper) }
+            TextButton(onClick = { confirmResign = true }, enabled = !aiThinking && (!vsAi || position.sideToMove == humanSide)) { Text("Resign", color = DraughtsPaper) }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
