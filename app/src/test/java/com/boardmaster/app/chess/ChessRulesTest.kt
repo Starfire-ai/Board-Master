@@ -93,4 +93,23 @@ class ChessRulesTest {
         }
     }
 
+    @Test fun algebraicNotationCoversPawnMovesAndCheckmate() {
+        val start = ChessPosition.initial()
+        val e4 = start.legalMoves().first { it.toUci() == "e2e4" }
+        assertEquals("e4", ChessNotation.toSan(start, e4))
+
+        var position = start
+        listOf("f2f3", "e7e5", "g2g4").forEach { uci ->
+            position = position.play(position.legalMoves().first { it.toUci() == uci })
+        }
+        val mate = position.legalMoves().first { it.toUci() == "d8h4" }
+        assertEquals("Qh4#", ChessNotation.toSan(position, mate))
+    }
+
+    @Test fun algebraicNotationIdentifiesCastling() {
+        val position = ChessPosition.fromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+        val castle = position.legalMoves().first { it.toUci() == "e1g1" }
+        assertEquals("O-O", ChessNotation.toSan(position, castle))
+    }
+
 }
