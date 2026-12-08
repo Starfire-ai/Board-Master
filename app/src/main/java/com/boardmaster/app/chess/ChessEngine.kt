@@ -322,10 +322,15 @@ object ChessDrawRules {
         ).joinToString("|")
     }
 
-    fun isThreefoldRepetition(history: List<ChessPosition>): Boolean {
-        val current = history.lastOrNull() ?: return false
+    fun isThreefoldRepetition(history: List<ChessPosition>): Boolean = repetitionCount(history) >= 3
+
+    /** Fivefold repetition is an automatic draw under the FIDE rules. */
+    fun isFivefoldRepetition(history: List<ChessPosition>): Boolean = repetitionCount(history) >= 5
+
+    private fun repetitionCount(history: List<ChessPosition>): Int {
+        val current = history.lastOrNull() ?: return 0
         val key = positionKey(current)
-        return history.count { positionKey(it) == key } >= 3
+        return history.count { positionKey(it) == key }
     }
 
     /** A player may claim a draw after 50 moves by each side without a pawn move or capture. */
