@@ -1,6 +1,8 @@
 package com.boardmaster.app.chess
 
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +44,20 @@ private val BoardHint = Color(0xFFB6C99A)
 private val ChessPaper = Color(0xFFEDE9DC)
 private val ChessMuted = Color(0xFF9EAA9F)
 private val ChessBrass = Color(0xFFC5A66A)
+private data class ChessClockPreset(val label: String, val seconds: Int, val increment: Int)
+private val ChessClockPresets: List<ChessClockPreset?> = listOf(
+    null,
+    ChessClockPreset("1+0 Bullet", 60, 0),
+    ChessClockPreset("2+1 Bullet", 120, 1),
+    ChessClockPreset("3+0 Blitz", 180, 0),
+    ChessClockPreset("3+2 Blitz", 180, 2),
+    ChessClockPreset("5+0 Blitz", 300, 0),
+    ChessClockPreset("10+0 Rapid", 600, 0),
+    ChessClockPreset("15+10 Rapid", 900, 10),
+    ChessClockPreset("30+0 Classical", 1800, 0),
+    ChessClockPreset("60+0 Classical", 3600, 0)
+)
+
 private val PieceGlyphs = mapOf(
     'K' to "♔", 'Q' to "♕", 'R' to "♖", 'B' to "♗", 'N' to "♘", 'P' to "♙",
     'k' to "♚", 'q' to "♛", 'r' to "♜", 'b' to "♝", 'n' to "♞", 'p' to "♟"
@@ -74,6 +90,11 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var agreedDraw by remember { mutableStateOf(false) }
     var resignedBy by remember { mutableStateOf<Boolean?>(null) }
     var confirmResign by remember { mutableStateOf(false) }
+    var selectedClock by remember { mutableStateOf<ChessClockPreset?>(null) }
+    var whiteSeconds by remember { mutableStateOf(0) }
+    var blackSeconds by remember { mutableStateOf(0) }
+    var clockStarted by remember { mutableStateOf(false) }
+    var flaggedOut by remember { mutableStateOf<Boolean?>(null) }
 
     val legal = position.legalMoves()
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -85,7 +106,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val insufficientMaterial = ChessDrawRules.isInsufficientMaterial(position)
     val canClaimDraw = ChessDrawRules.isThreefoldRepetition(positions) || ChessDrawRules.canClaimFiftyMoveDraw(position)
     val automaticDraw = stalemate || fivefoldDraw || seventyFiveMoveDraw || insufficientMaterial
-    val gameOver = checkmate || automaticDraw || drawClaimed || agreedDraw || resignedBy != null
+    val gameOver = checkmate || automaticDraw || drawClaimed || agreedDraw || resignedBy != null || flaggedOut != null
 
     fun saveGame() {
         prefs.edit()
@@ -94,13 +115,44 @@ fun ChessGameScreen(onBack: () -> Unit) {
             .apply()
     }
 
+    fun resetGame() {
+        position = ChessPosition.initial()
+        positions.clear(); positions.add(position)
+        moves.clear(); selected = null; promotionMove = null; drawClaimed = false
+        drawOfferBy = null; agreedDraw = false; resignedBy = null; flaggedOut = null
+        whiteSeconds = selectedClock?.seconds ?: 0
+        blackSeconds = selectedClock?.seconds ?: 0
+        clockStarted = selectedClock != null
+        saveGame()
+    }
+
     fun play(move: ChessMove) {
         val notation = ChessNotation.toSan(position, move)
+        if (selectedClock != null) {
+            if (position.whiteToMove) whiteSeconds += selectedClock!!.increment
+            else blackSeconds += selectedClock!!.increment
+            clockStarted = true
+        }
         position = position.play(move)
         positions.add(position)
         moves.add(notation)
         selected = null
         saveGame()
+    }
+
+    LaunchedEffect(clockStarted, position.whiteToMove, gameOver, selectedClock) {
+        if (clockStarted && selectedClock != null && !gameOver) {
+            while (true) {
+                delay(1000)
+                if (position.whiteToMove) {
+                    whiteSeconds = (whiteSeconds - 1).coerceAtLeast(0)
+                    if (whiteSeconds == 0) { flaggedOut = true; break }
+                } else {
+                    blackSeconds = (blackSeconds - 1).coerceAtLeast(0)
+                    if (blackSeconds == 0) { flaggedOut = false; break }
+                }
+            }
+        }
     }
 
     Column(
@@ -111,11 +163,18 @@ fun ChessGameScreen(onBack: () -> Unit) {
             Text("‹  BACK", color = ChessBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
             Spacer(Modifier.weight(1f))
-            Text("CHESS · LOCAL", color = ChessMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            TextButton(onClick = {
+                val nextIndex = (ChessClockPresets.indexOf(selectedClock) + 1) % ChessClockPresets.size
+                selectedClock = ChessClockPresets[nextIndex]
+                resetGame()
+            }) { Text(selectedClock?.label ?: "Untimed", color = ChessBrass, fontSize = 10.sp) }
+            Text("CHESS · LOCAL", color = ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         Text(
             when {
                 checkmate -> if (position.whiteToMove) "Black wins by checkmate" else "White wins by checkmate"
+                flaggedOut == true -> "White ran out of time · Black wins"
+                flaggedOut == false -> "Black ran out of time · White wins"
                 drawClaimed -> "Draw claimed under FIDE rules"
                 agreedDraw -> "Draw by agreement"
                 resignedBy == true -> "White resigned · Black wins"
@@ -131,8 +190,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayerStrip("BLACK", !position.whiteToMove, Modifier.weight(1f))
-            PlayerStrip("WHITE", position.whiteToMove, Modifier.weight(1f))
+            PlayerStrip("BLACK", !position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(blackSeconds) })
+            PlayerStrip("WHITE", position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(whiteSeconds) })
         }
         Column(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
@@ -193,16 +252,10 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                position = ChessPosition.initial()
-                positions.clear(); positions.add(position)
-                moves.clear(); selected = null; promotionMove = null; drawClaimed = false
-                drawOfferBy = null; agreedDraw = false; resignedBy = null
-                saveGame()
-            }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF101713))) {
+            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF101713))) {
                 Text("New game")
             }
-            OutlinedAction("Undo", enabled = positions.size > 1) {
+            OutlinedAction("Undo", enabled = positions.size > 1 && selectedClock == null) {
                 positions.removeAt(positions.lastIndex)
                 position = positions.last()
                 if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
@@ -281,13 +334,13 @@ fun ChessGameScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun PlayerStrip(label: String, active: Boolean, modifier: Modifier = Modifier) {
+private fun PlayerStrip(label: String, active: Boolean, modifier: Modifier = Modifier, clock: String? = null) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(
         containerColor = if (active) Color(0xFF29392F) else Color(0xFF1B2821)
     )) {
         Column(Modifier.fillMaxWidth().padding(10.dp)) {
             Text(label, color = if (active) ChessBrass else ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(if (active) "To move" else "Waiting", color = ChessPaper, fontSize = 12.sp)
+            Text(clock ?: if (active) "To move" else "Waiting", color = ChessPaper, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -298,3 +351,5 @@ private fun OutlinedAction(label: String, enabled: Boolean, onClick: () -> Unit)
         Text(label, color = if (enabled) ChessPaper else ChessMuted)
     }
 }
+
+private fun formatClock(seconds: Int): String = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
