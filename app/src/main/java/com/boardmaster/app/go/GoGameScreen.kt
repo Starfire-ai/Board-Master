@@ -117,7 +117,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(GoWood).padding(10.dp)
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val step = size.width / (boardSize.toFloat() - 1f)
+                val step = this.size.width / (boardSize.toFloat() - 1f)
                 for (index in 0 until boardSize) {
                     val x = index * step
                     drawLine(GoGrid, Offset(x, 0f), Offset(x, this.size.height), strokeWidth = 1.4f)
