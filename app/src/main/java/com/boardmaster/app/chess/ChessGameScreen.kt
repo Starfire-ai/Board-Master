@@ -1,0 +1,225 @@
+package com.boardmaster.app.chess
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val BoardLight = Color(0xFFE8DCC2)
+private val BoardDark = Color(0xFF788C78)
+private val BoardSelected = Color(0xFFC5A66A)
+private val BoardHint = Color(0xFFB6C99A)
+private val ChessPaper = Color(0xFFEDE9DC)
+private val ChessMuted = Color(0xFF9EAA9F)
+private val ChessBrass = Color(0xFFC5A66A)
+private val PieceGlyphs = mapOf(
+    'K' to "♔", 'Q' to "♕", 'R' to "♖", 'B' to "♗", 'N' to "♘", 'P' to "♙",
+    'k' to "♚", 'q' to "♛", 'r' to "♜", 'b' to "♝", 'n' to "♞", 'p' to "♟"
+)
+
+@Composable
+fun ChessGameScreen(onBack: () -> Unit) {
+    var position by remember { mutableStateOf(ChessPosition.initial()) }
+    val positions = remember { mutableStateListOf(ChessPosition.initial()) }
+    val moves = remember { mutableStateListOf<String>() }
+    var selected by remember { mutableStateOf<Int?>(null) }
+    var promotionMove by remember { mutableStateOf<ChessMove?>(null) }
+    var boardFlipped by remember { mutableStateOf(false) }
+
+    val legal = position.legalMoves()
+    val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
+    val checkmate = ChessRules.isCheckmate(position)
+    val stalemate = ChessRules.isStalemate(position)
+    val checked = position.isInCheck()
+
+    fun play(move: ChessMove) {
+        position = position.play(move)
+        positions.add(position)
+        moves.add(move.toUci())
+        selected = null
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("‹  BACK", color = ChessBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
+            Spacer(Modifier.weight(1f))
+            Text("CHESS · LOCAL", color = ChessMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        }
+        Text(
+            when {
+                checkmate -> if (position.whiteToMove) "Black wins by checkmate" else "White wins by checkmate"
+                stalemate -> "Draw by stalemate"
+                checked -> if (position.whiteToMove) "White to move · Check" else "Black to move · Check"
+                else -> if (position.whiteToMove) "White to move" else "Black to move"
+            },
+            color = if (checkmate || stalemate || checked) ChessBrass else ChessPaper,
+            fontSize = 20.sp, fontWeight = FontWeight.SemiBold
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayerStrip("BLACK", !position.whiteToMove, Modifier.weight(1f))
+            PlayerStrip("WHITE", position.whiteToMove, Modifier.weight(1f))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            for (displayRow in 0..7) {
+                Row(modifier = Modifier.weight(1f)) {
+                    for (displayCol in 0..7) {
+                        val row = if (boardFlipped) displayRow else 7 - displayRow
+                        val col = if (boardFlipped) 7 - displayCol else displayCol
+                        val square = row * 8 + col
+                        val piece = position.board[square]
+                        val isSelected = selected == square
+                        val isTarget = selectedMoves.any { it.to == square }
+                        val base = if ((row + col) % 2 == 0) BoardLight else BoardDark
+                        val cellColor = when {
+                            isSelected -> BoardSelected
+                            isTarget -> BoardHint
+                            else -> base
+                        }
+                        Box(
+                            modifier = Modifier.weight(1f).aspectRatio(1f)
+                                .background(cellColor)
+                                .clickable(enabled = !checkmate && !stalemate) {
+                                    val chosenMove = selectedMoves.firstOrNull { it.to == square }
+                                    when {
+                                        chosenMove != null -> {
+                                            if (chosenMove.promotion != null) promotionMove = chosenMove
+                                            else play(chosenMove)
+                                        }
+                                        piece != '.' && piece.isUpperCase() == position.whiteToMove -> selected = square
+                                        else -> selected = null
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != '.') {
+                                Text(
+                                    PieceGlyphs[piece] ?: piece.toString(),
+                                    color = if (piece.isUpperCase()) Color(0xFFFAF7EF) else Color(0xFF172019),
+                                    fontSize = 33.sp
+                                )
+                            } else if (isTarget) {
+                                Box(Modifier.padding(18.dp).fillMaxSize()
+                                    .background(Color(0x66708050), RoundedCornerShape(50)))
+                            }
+                            if (displayCol == 0) {
+                                Text(('1' + row).toString(), color = Color(0xAA28352B),
+                                    fontSize = 8.sp, modifier = Modifier.align(Alignment.TopStart).padding(2.dp))
+                            }
+                            if (displayRow == 7) {
+                                Text(('a' + col).toString(), color = Color(0xAA28352B),
+                                    fontSize = 8.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                position = ChessPosition.initial()
+                positions.clear(); positions.add(position)
+                moves.clear(); selected = null; promotionMove = null
+            }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF101713))) {
+                Text("New game")
+            }
+            OutlinedAction("Undo", enabled = positions.size > 1) {
+                positions.removeAt(positions.lastIndex)
+                position = positions.last()
+                if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
+                selected = null
+            }
+            OutlinedAction("Flip", enabled = true) { boardFlipped = !boardFlipped }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("MOVE HISTORY", color = ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                if (moves.isEmpty()) {
+                    Text("Moves will appear here.", color = ChessMuted, fontSize = 12.sp)
+                } else {
+                    Text(moves.chunked(2).mapIndexed { index, pair ->
+                        "${index + 1}. ${pair.joinToString("   ")}"
+                    }.takeLast(4).joinToString("\n"), color = ChessPaper, fontSize = 12.sp)
+                }
+            }
+        }
+        Text("Local two-player · Standard chess rules", color = ChessMuted, fontSize = 11.sp)
+    }
+
+    promotionMove?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { promotionMove = null },
+            title = { Text("Promote pawn") },
+            text = {
+                Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                    listOf('q', 'r', 'b', 'n').forEach { choice ->
+                        TextButton(onClick = {
+                            play(pending.copy(promotion = choice))
+                            promotionMove = null
+                        }) {
+                            Text(PieceGlyphs[if (position.whiteToMove) choice.uppercaseChar() else choice] ?: choice.toString(),
+                                fontSize = 28.sp, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { promotionMove = null }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun PlayerStrip(label: String, active: Boolean, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(
+        containerColor = if (active) Color(0xFF29392F) else Color(0xFF1B2821)
+    )) {
+        Column(Modifier.fillMaxWidth().padding(10.dp)) {
+            Text(label, color = if (active) ChessBrass else ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(if (active) "To move" else "Waiting", color = ChessPaper, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun OutlinedAction(label: String, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(onClick = onClick, enabled = enabled) {
+        Text(label, color = if (enabled) ChessPaper else ChessMuted)
+    }
+}
