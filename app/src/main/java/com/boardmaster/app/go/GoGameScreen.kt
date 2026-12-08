@@ -22,6 +22,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ fun GoGameScreen(onBack: () -> Unit) {
     var komi by remember { mutableStateOf(prefs.getFloat("komi", defaultGoKomi(rules).toFloat()).toDouble()) }
     val restored = remember(prefs) { loadGoHistory(prefs, size, rules) }
     val history = remember { mutableStateListOf<GoPosition>().apply { addAll(restored) } }
+    val moves = remember { mutableStateListOf<GoRecordedMove>().apply { addAll(loadGoMoves(prefs)) } }
     var position by remember { mutableStateOf(history.last()) }
     var notice by remember { mutableStateOf<String?>(null) }
     var deadMarks by remember {
@@ -60,6 +62,8 @@ fun GoGameScreen(onBack: () -> Unit) {
     }
     var resignedBy by remember { mutableStateOf<Boolean?>(null) }
     var confirmResign by remember { mutableStateOf(false) }
+    var showSgfDialog by remember { mutableStateOf(false) }
+    var sgfText by remember { mutableStateOf("") }
 
     val waitingForAgreement = position.consecutivePasses >= 2 && rules.endByAgreement && !position.finished
     val gameOver = position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement) || resignedBy != null
@@ -73,6 +77,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             .putFloat("komi", komi.toFloat())
             .putString("positions", history.joinToString("\n") { it.toSaveToken() })
             .putString("dead_marks", deadMarks.joinToString(","))
+            .putString("moves", moves.joinToString("\\n") { it.toSaveToken() })
             .apply()
     }
 
@@ -80,6 +85,7 @@ fun GoGameScreen(onBack: () -> Unit) {
         position = GoPosition.initial(size, rules)
         history.clear()
         history.add(position)
+        moves.clear()
         notice = null
         deadMarks = emptySet()
         resignedBy = null
@@ -87,10 +93,12 @@ fun GoGameScreen(onBack: () -> Unit) {
     }
 
     fun play(move: GoMove) {
+        val moverBlack = position.blackToMove
         runCatching { position.play(move, rules) }
             .onSuccess {
                 position = it
                 history.add(position)
+                moves.add(GoRecordedMove(moverBlack, move.point))
                 notice = null
                 deadMarks = emptySet()
                 saveGame()
@@ -195,6 +203,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             TextButton(onClick = {
                 if (history.size > 1) {
                     history.removeAt(history.lastIndex)
+                    if (moves.size > history.size - 1) moves.removeAt(moves.lastIndex)
                     position = history.last()
                     notice = null
                     deadMarks = emptySet()
@@ -202,6 +211,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 }
             }, enabled = history.size > 1) { Text("Undo", color = GoPaper) }
             TextButton(onClick = { resetGame() }) { Text("New game", color = GoPaper) }
+            TextButton(onClick = { sgfText = GoNotation.toSgf(size, rules, komi, moves.toList()); showSgfDialog = true }, enabled = moves.isNotEmpty()) { Text("SGF", color = GoPaper) }
             TextButton(onClick = { confirmResign = true }, enabled = !gameOver) { Text("Resign", color = GoPaper) }
         }
         if (waitingForAgreement) {
@@ -244,7 +254,15 @@ fun GoGameScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text("Local two-player · ${rules.id.replace('_', ' ')} rules", color = GoMuted, fontSize = 10.sp)
+        Text("Local two-player · ${rules.id.replace('_', ' ')} rules · ${moves.size} moves", color = GoMuted, fontSize = 10.sp)
+    }
+    if (showSgfDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showSgfDialog = false },
+            title = { Text("SGF export") },
+            text = { OutlinedTextField(value = sgfText, onValueChange = {}, readOnly = true, minLines = 4) },
+            confirmButton = { TextButton(onClick = { showSgfDialog = false }) { Text("Close") } }
+        )
     }
     if (confirmResign) {
         androidx.compose.material3.AlertDialog(
@@ -321,3 +339,12 @@ private fun loadGoHistory(prefs: android.content.SharedPreferences, size: Int, r
         }
     }.getOrElse { listOf(GoPosition.initial(size, rules)) }
 }
+
+private fun GoRecordedMove.toSaveToken(): String = "${if (black) "B" else "W"}:${point ?: "-"}"
+
+private fun loadGoMoves(prefs: android.content.SharedPreferences): List<GoRecordedMove> =
+    prefs.getString("moves", "").orEmpty().split('\\n').mapNotNull { token ->
+        val parts = token.split(':')
+        if (parts.size != 2 || parts[0] !in setOf("B", "W")) null
+        else GoRecordedMove(parts[0] == "B", if (parts[1] == "-") null else parts[1].toIntOrNull())
+    }
