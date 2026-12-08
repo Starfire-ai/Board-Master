@@ -1,5 +1,6 @@
 package com.boardmaster.app.chess
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,9 +49,23 @@ private val PieceGlyphs = mapOf(
 
 @Composable
 fun ChessGameScreen(onBack: () -> Unit) {
-    var position by remember { mutableStateOf(ChessPosition.initial()) }
-    val positions = remember { mutableStateListOf(ChessPosition.initial()) }
-    val moves = remember { mutableStateListOf<String>() }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
+    val restoredPositions = remember(prefs) {
+        prefs.getString("positions", null)?.split('\\n')
+            ?.mapNotNull { fen -> runCatching { ChessPosition.fromFen(fen) }.getOrNull() }
+            ?.takeIf { it.isNotEmpty() } ?: listOf(ChessPosition.initial())
+    }
+    val positions = remember(prefs) {
+        mutableStateListOf<ChessPosition>().apply { addAll(restoredPositions) }
+    }
+    var position by remember(prefs) { mutableStateOf(restoredPositions.last()) }
+    val moves = remember(prefs) {
+        mutableStateListOf<String>().apply {
+            val savedMoves = prefs.getString("moves", "").orEmpty().split('\\n').filter { it.isNotBlank() }
+            addAll(savedMoves.take((restoredPositions.size - 1).coerceAtLeast(0)))
+        }
+    }
     var selected by remember { mutableStateOf<Int?>(null) }
     var promotionMove by remember { mutableStateOf<ChessMove?>(null) }
     var boardFlipped by remember { mutableStateOf(false) }
@@ -72,12 +87,20 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val automaticDraw = stalemate || fivefoldDraw || seventyFiveMoveDraw || insufficientMaterial
     val gameOver = checkmate || automaticDraw || drawClaimed || agreedDraw || resignedBy != null
 
+    fun saveGame() {
+        prefs.edit()
+            .putString("positions", positions.joinToString("\\n") { it.toFen() })
+            .putString("moves", moves.joinToString("\\n"))
+            .apply()
+    }
+
     fun play(move: ChessMove) {
         val notation = ChessNotation.toSan(position, move)
         position = position.play(move)
         positions.add(position)
         moves.add(notation)
         selected = null
+        saveGame()
     }
 
     Column(
@@ -175,6 +198,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 positions.clear(); positions.add(position)
                 moves.clear(); selected = null; promotionMove = null; drawClaimed = false
                 drawOfferBy = null; agreedDraw = false; resignedBy = null
+                saveGame()
             }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF101713))) {
                 Text("New game")
             }
@@ -185,6 +209,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 selected = null
                 drawClaimed = false
                 drawOfferBy = null; agreedDraw = false; resignedBy = null
+                saveGame()
             }
             OutlinedAction("Flip", enabled = true) { boardFlipped = !boardFlipped }
         }
