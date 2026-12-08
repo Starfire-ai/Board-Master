@@ -72,4 +72,16 @@ class ChessRulesTest {
         assertFalse(ChessDrawRules.isInsufficientMaterial(position))
     }
 
+    @Test fun fivefoldRepetitionIsAutomaticDraw() {
+        var position = ChessPosition.initial()
+        val history = mutableListOf(position)
+        repeat(4) {
+            listOf("g1f3", "g8f6", "f3g1", "f6g8").forEach { uci ->
+                position = position.play(position.legalMoves().first { it.toUci() == uci })
+                history += position
+            }
+        }
+        assertTrue(ChessDrawRules.isFivefoldRepetition(history))
+    }
+
 }
