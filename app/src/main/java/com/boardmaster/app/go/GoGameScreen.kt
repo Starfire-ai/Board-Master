@@ -79,6 +79,7 @@ fun GoGameScreen(onBack: () -> Unit) {
             .putString("positions", history.joinToString("\n") { it.toSaveToken() })
             .putString("dead_marks", deadMarks.joinToString(","))
             .putString("moves", moves.joinToString("\n") { it.toSaveToken() })
+            .putString("move_counts", moveCounts.joinToString(","))
             .apply()
     }
 
