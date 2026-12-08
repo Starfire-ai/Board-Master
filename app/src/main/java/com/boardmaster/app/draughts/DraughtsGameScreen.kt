@@ -84,7 +84,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                 Row(modifier = Modifier.weight(1f)) {
                     for (col in 0 until position.size) {
                         val square = row * position.size + col
-                        val playable = (row + col) % rules.darkSquareParity == 0
+                        val playable = (row + col) % 2 == rules.darkSquareParity
                         val piece = position.board[square]
                         val isSelected = selected == square
                         val isTarget = selectedMoves.any { it.destination == square }
