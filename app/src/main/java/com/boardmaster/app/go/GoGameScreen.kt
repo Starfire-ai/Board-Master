@@ -51,7 +51,7 @@ fun GoGameScreen(onBack: () -> Unit) {
     var size by remember { mutableStateOf(prefs.getInt("size", 9).let { if (it in listOf(9, 13, 19)) it else 9 }) }
     var rules by remember { mutableStateOf(loadGoRules(prefs.getString("rules", "japanese"), prefs.getString("scoring", null))) }
     var komi by remember { mutableStateOf(prefs.getFloat("komi", defaultGoKomi(rules).toFloat()).toDouble()) }
-    val restored = remember(prefs) { loadGoHistory(prefs, size) }
+    val restored = remember(prefs) { loadGoHistory(prefs, size, rules) }
     val history = remember { mutableStateListOf<GoPosition>().apply { addAll(restored) } }
     var position by remember { mutableStateOf(history.last()) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -65,6 +65,17 @@ fun GoGameScreen(onBack: () -> Unit) {
     val gameOver = position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement) || resignedBy != null
     val score = if (gameOver && resignedBy == null) GoEngine.score(position, rules, komi, deadMarks) else null
 
+    fun saveGame() {
+        prefs.edit()
+            .putInt("size", size)
+            .putString("rules", rules.id)
+            .putString("scoring", rules.scoring.name)
+            .putFloat("komi", komi.toFloat())
+            .putString("positions", history.joinToString("\\n") { it.toSaveToken() })
+            .putString("dead_marks", deadMarks.joinToString(","))
+            .apply()
+    }
+
     fun resetGame() {
         position = GoPosition.initial(size, rules)
         history.clear()
@@ -72,6 +83,7 @@ fun GoGameScreen(onBack: () -> Unit) {
         notice = null
         deadMarks = emptySet()
         resignedBy = null
+        saveGame()
     }
 
     fun play(move: GoMove) {
@@ -101,7 +113,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 resignedBy == true -> "Black resigned · White wins"
                 resignedBy == false -> "White resigned · Black wins"
                 gameOver -> "Game complete · both players passed"
-            waitingForAgreement -> "Both players passed · agree or resume"
+                waitingForAgreement -> "Both players passed · agree or resume"
                 position.blackToMove -> "Black to move"
                 else -> "White to move"
             },
@@ -274,9 +286,9 @@ private data class SavedGoState(
     val finished: Boolean
 )
 
-private fun loadGoHistory(prefs: android.content.SharedPreferences, size: Int): List<GoPosition> {
+private fun loadGoHistory(prefs: android.content.SharedPreferences, size: Int, rules: GoRuleset): List<GoPosition> {
     val tokens = prefs.getString("positions", null)?.split('\\n').orEmpty()
-    if (tokens.isEmpty()) return listOf(GoPosition.initial(size, GoRulesets.JAPANESE))
+    if (tokens.isEmpty()) return listOf(GoPosition.initial(size, rules))
     return runCatching {
         val parsed = tokens.map { token ->
             val parts = token.split('|')
@@ -307,5 +319,5 @@ private fun loadGoHistory(prefs: android.content.SharedPreferences, size: Int): 
                 finished = state.finished
             )
         }
-    }.getOrElse { listOf(GoPosition.initial(size, GoRulesets.JAPANESE)) }
+    }.getOrElse { listOf(GoPosition.initial(size, rules)) }
 }
