@@ -157,7 +157,7 @@ class DraughtsEngineTest {
         assertEquals(32, DraughtsNotation.squareNumber(square(8, 7, 6), english))
 
         val international = DraughtsVariants.INTERNATIONAL
-        assertEquals(50, DraughtsNotation.squareNumber(square(10, 9, 9), international))
+        assertEquals(50, DraughtsNotation.squareNumber(square(10, 9, 8), international))
         val move = DraughtsMove(
             from = square(8, 2, 1),
             landings = listOf(square(8, 4, 3), square(8, 6, 5)),
