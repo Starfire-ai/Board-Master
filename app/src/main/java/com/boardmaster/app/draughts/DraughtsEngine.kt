@@ -121,8 +121,12 @@ object DraughtsEngine {
         move.captured.forEach { board[it] = '.' }
         var finalPiece = piece
         val finalRow = move.destination / position.size
-        if (piece == 'w' && finalRow == 0) finalPiece = 'W'
-        if (piece == 'b' && finalRow == position.size - 1) finalPiece = 'B'
+        val crossedPromotionRow = move.landings.any { landing ->
+            val row = landing / position.size
+            (piece == 'w' && row == 0) || (piece == 'b' && row == position.size - 1)
+        }
+        if (piece == 'w' && (finalRow == 0 || (rules.promoteImmediatelyDuringCapture && crossedPromotionRow))) finalPiece = 'W'
+        if (piece == 'b' && (finalRow == position.size - 1 || (rules.promoteImmediatelyDuringCapture && crossedPromotionRow))) finalPiece = 'B'
         board[move.destination] = finalPiece
         return DraughtsPosition(
             position.size,
