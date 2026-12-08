@@ -111,7 +111,7 @@ object ChessRules {
         !isInCheck(position, position.whiteToMove) && legalMoves(position).isEmpty()
 
     fun apply(position: ChessPosition, move: ChessMove): ChessPosition {
-        require(move in legalMoves(position) || move in pseudoLegalMoves(position)) { "Illegal move" }
+        require(move in pseudoLegalMoves(position)) { "Illegal move" }
         val board = position.board.copyOf()
         val piece = board[move.from]
         val captured = if (move.isEnPassant) {
@@ -148,7 +148,7 @@ object ChessRules {
         val nextEp = if (piece.lowercaseChar() == 'p' && kotlin.math.abs(move.to - move.from) == 16)
             (move.from + move.to) / 2 else null
         val pawnMove = piece.lowercaseChar() == 'p'
-        return ChessPosition(
+        val next = ChessPosition(
             board = board,
             whiteToMove = !position.whiteToMove,
             castling = rights,
@@ -156,6 +156,8 @@ object ChessRules {
             halfmoveClock = if (pawnMove || captured != '.') 0 else position.halfmoveClock + 1,
             fullmoveNumber = position.fullmoveNumber + if (!position.whiteToMove) 1 else 0
         )
+        require(!isInCheck(next, position.whiteToMove)) { "Move leaves the moving side's king in check" }
+        return next
     }
 
     private fun pseudoLegalMoves(p: ChessPosition): List<ChessMove> {
