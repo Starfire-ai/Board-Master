@@ -116,4 +116,28 @@ class GoEngineTest {
         assertEquals(8.5, score.white, 0.001)
     }
 
+    @Test fun agaPassGivesTheOpponentAPassStone() {
+        val start = GoPosition.initial(9, GoRulesets.AGA)
+        val afterBlackPass = start.play(GoMove.pass(), GoRulesets.AGA)
+        assertEquals(1, afterBlackPass.prisonersWhite)
+        val afterWhitePass = afterBlackPass.play(GoMove.pass(), GoRulesets.AGA)
+        assertEquals(1, afterWhitePass.prisonersBlack)
+    }
+
+    @Test fun japaneseSimpleKoRejectsImmediateBoardRepetition() {
+        val board = emptyBoard(9)
+        val candidate = board.copyOf().also { it[point(9, 4, 4)] = 1 }
+        val start = GoPosition(
+            size = 9,
+            board = board,
+            blackToMove = true,
+            previousBoardKey = GoEngine.boardKey(candidate),
+            historyPositionKeys = listOf(GoEngine.boardKey(board)),
+            historySituationKeys = listOf("${GoEngine.boardKey(board)}|B")
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            start.play(GoMove(point(9, 4, 4)), GoRulesets.JAPANESE)
+        }
+    }
+
 }
