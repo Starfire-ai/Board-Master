@@ -1,40 +1,40 @@
 # BoardMaster implementation plan
 
-This is the execution checklist. A feature is not complete until implementation and tests pass.
+This is the execution checklist. A feature is not complete until implementation and tests pass. Current work is focused on playable local game foundations; the app is not yet a complete online/AI platform.
 
 ## Phase 0 — Foundation
-- [ ] Android-native project structure and navigation
-- [ ] Design system and accessibility
+- [x] Android-native project structure and navigation
+- [~] Design system and accessibility (core visual system exists; accessibility review remains)
 - [ ] Local database, migrations and backup strategy
-- [ ] Guest-first onboarding and account upgrade flow
-- [ ] Supabase project and secure configuration
-- [ ] CI builds, lint and tests
+- [x] Guest-first onboarding and guest-to-account upgrade foundation
+- [x] Supabase project, initial schema, RLS and client configuration
+- [x] CI unit tests and debug APK build (lint/security checks remain)
 
 ## Phase 1 — Standard games
-- [ ] Chess rules engine with full standard rules and edge-case tests
-- [ ] English Draughts rules engine with mandatory captures and promotion tests
-- [ ] Go engine with groups, liberties, captures, ko, pass and scoring
-- [ ] Separate game screens, setup, board controls and settings
-- [ ] Local two-player and offline persistence
-- [ ] Clocks, undo/review and replay
+- [~] Chess rules engine: legal moves, castling, en passant, promotion, check/mate/stalemate, draw rules and tests; edge-case audit remains
+- [~] English Draughts engine: mandatory captures, multi-capture, promotion, repetition and quiet-king draw tracking; endgame/edge-case audit remains
+- [~] Go engine: groups, liberties, captures, suicide profiles, ko/superko, pass, basic scoring and dead-group marking; complete scoring/dispute procedures remain
+- [x] Separate local gameplay screens for Chess, Draughts and Go
+- [~] Local two-player play; Chess position/move history persists offline, Draughts and Go persistence remains
+- [~] Clocks, undo and review; Chess clocks and undo plus undo in Draughts/Go; full replay remains
 
 ## Phase 2 — AI and formats
 - [ ] Stockfish Android integration and verified supported modes
 - [ ] KataGo Android integration and verified performance
 - [ ] Draughts AI engine selection/integration and tests
 - [ ] Difficulty calibration and hint/analysis UX
-- [ ] Chess PGN/FEN
+- [~] Chess FEN import/export and PGN export; PGN import remains
 - [ ] Go SGF
 - [ ] Draughts notation/native replay format
 
 ## Phase 3 — Variants
 - [ ] Chess960, Crazyhouse, Three-check, King of the Hill, Antichess, Atomic, Horde, Racing Kings, Bughouse and Crazyhouse 960
-- [ ] Research and document each draughts ruleset before implementation: English/American, International, Russian, Brazilian, Spanish, Italian, Turkish, Thai, Canadian, Pool, Frisian, Czech, Portuguese, German and Jamaican
-- [ ] Go 9x9, 13x13, 19x19; Japanese, Chinese, AGA and New Zealand rules
-- [ ] Per-variant rules, AI compatibility and regression tests
+- [~] Draughts research catalogue documented; English-American, International and Russian playable; other variants pending verification
+- [~] Ghanaian Damii research recorded; public descriptions conflict on capture direction/orientation, so no definitive local profile is advertised until validated
+- [~] Go 9x9, 13x13, 19x19 with Japanese, Chinese, AGA and New Zealand profiles; advanced rules and adjudication remain
 
 ## Phase 4 — Online platform
-- [ ] Supabase Auth anonymous guest and account conversion
+- [x] Supabase Auth anonymous guest and account conversion foundation
 - [ ] Profiles and cloud sync
 - [ ] Authoritative online match service and realtime state
 - [ ] Matchmaking, casual/ranked, private rooms, invitations and friends
@@ -56,6 +56,10 @@ This is the execution checklist. A feature is not complete until implementation 
 - [ ] Security review and privacy/data retention review
 - [ ] Device performance and offline/reconnect QA
 - [ ] Signed APK and AAB, installation verification and Play testing
+
+## Research notes
+- Draughts: see `docs/DRAUGHTS_VARIANT_RESEARCH.md`
+- Go: see `docs/GO_RULES_RESEARCH.md`
 
 ## Status vocabulary
 Not started · In progress · Implemented · Testing · Verified · Blocked
