@@ -111,10 +111,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         position = position.play(move, rules)
         if (drawOfferBy != null && drawOfferBy != mover) drawOfferBy = null
         history.add(position)
-        moves.add(
-            "${squareLabel(move.from, position.size)} ${if (move.isCapture) "×" else "–"} ${squareLabel(move.destination, position.size)}" +
-                if (move.landings.size > 1) " (${move.landings.size} jumps)" else ""
-        )
+        moves.add(DraughtsNotation.format(move, rules))
         selected = null
         saveGame()
     }
