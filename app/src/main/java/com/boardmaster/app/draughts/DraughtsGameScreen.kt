@@ -54,7 +54,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     var position by remember { mutableStateOf(history.last()) }
     val moves = remember {
         mutableStateListOf<String>().apply {
-            val saved = prefs.getString("moves", "").orEmpty().split('\\n').filter { it.isNotBlank() }
+            val saved = prefs.getString("moves", "").orEmpty().split('\n').filter { it.isNotBlank() }
             addAll(saved.take((history.size - 1).coerceAtLeast(0)))
         }
     }
@@ -93,8 +93,8 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     fun saveGame() {
         prefs.edit()
             .putString("rules", rules.id)
-            .putString("positions", history.joinToString("\\n") { it.toSaveToken() })
-            .putString("moves", moves.joinToString("\\n"))
+            .putString("positions", history.joinToString("\n") { it.toSaveToken() })
+            .putString("moves", moves.joinToString("\n"))
             .apply()
     }
 
@@ -294,7 +294,7 @@ private fun loadDraughtsHistory(
     prefs: android.content.SharedPreferences,
     rules: DraughtsRuleset
 ): List<DraughtsPosition> {
-    val tokens = prefs.getString("positions", null)?.split('\\n').orEmpty()
+    val tokens = prefs.getString("positions", null)?.split('\n').orEmpty()
     if (tokens.isEmpty()) return listOf(DraughtsPosition.initial(rules))
     return runCatching {
         val parsed = tokens.map { token ->
