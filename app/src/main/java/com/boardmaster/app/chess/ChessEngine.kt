@@ -50,8 +50,10 @@ object ChessRules {
         ranks.forEachIndexed { row, rank ->
             var file = 0
             rank.forEach { token ->
-                if (token.isDigit()) file += token.digitToInt()
-                else {
+                if (token.isDigit()) {
+                    require(token in '1'..'8') { "Invalid FEN empty-square count" }
+                    file += token.digitToInt()
+                } else {
                     require(token in "pnbrqkPNBRQK" && file < 8) { "Invalid FEN piece placement" }
                     board[(7 - row) * 8 + file] = token
                     file++
@@ -60,14 +62,32 @@ object ChessRules {
             require(file == 8) { "Invalid FEN rank width" }
         }
         require(fields[1] == "w" || fields[1] == "b") { "Invalid FEN active colour" }
+        require(board.count { it == 'K' } == 1 && board.count { it == 'k' } == 1) { "FEN must contain one king of each colour" }
+        require((0..7).none { board[it] == 'P' || board[it] == 'p' || board[56 + it] == 'P' || board[56 + it] == 'p' }) { "Pawns cannot occupy the first or eighth rank" }
+        val castling = if (fields[2] == "-") "" else fields[2]
+        require(castling.all { it in "KQkq" } && castling.toSet().size == castling.length) { "Invalid FEN castling rights" }
+        val whiteToMove = fields[1] == "w"
         val ep = if (fields[3] == "-") null else parseSquare(fields[3])
+        if (ep != null) {
+            require(ep / 8 == if (whiteToMove) 5 else 2) { "Invalid FEN en-passant rank" }
+            require(board[ep] == '.') { "FEN en-passant target must be empty" }
+            val pawnSquare = ep + if (whiteToMove) -8 else 8
+            require(board[pawnSquare] == if (whiteToMove) 'p' else 'P') { "FEN en-passant pawn is missing" }
+        }
+        val halfmove = fields[4].toInt()
+        val fullmove = fields[5].toInt()
+        require(halfmove >= 0 && fullmove >= 1) { "Invalid FEN move counters" }
+        if ('K' in castling) require(board[4] == 'K' && board[7] == 'R') { "Invalid white kingside castling right" }
+        if ('Q' in castling) require(board[4] == 'K' && board[0] == 'R') { "Invalid white queenside castling right" }
+        if ('k' in castling) require(board[60] == 'k' && board[63] == 'r') { "Invalid black kingside castling right" }
+        if ('q' in castling) require(board[60] == 'k' && board[56] == 'r') { "Invalid black queenside castling right" }
         return ChessPosition(
             board = board,
-            whiteToMove = fields[1] == "w",
-            castling = if (fields[2] == "-") "" else fields[2],
+            whiteToMove = whiteToMove,
+            castling = castling,
             enPassant = ep,
-            halfmoveClock = fields[4].toInt(),
-            fullmoveNumber = fields[5].toInt()
+            halfmoveClock = halfmove,
+            fullmoveNumber = fullmove
         )
     }
 
@@ -191,7 +211,7 @@ object ChessRules {
                         if (!inside(nr, nc)) continue
                         val to = nr * 8 + nc
                         val target = p.board[to]
-                        if (target != '.' && target.isUpperCase() != p.whiteToMove) addPawnMove(moves, from, to, p.whiteToMove)
+                        if (target != '.' && target.isUpperCase() != p.whiteToMove && target.lowercaseChar() != 'k') addPawnMove(moves, from, to, p.whiteToMove)
                         else if (p.enPassant == to) moves += ChessMove(from, to, isEnPassant = true)
                     }
                 }
@@ -221,7 +241,7 @@ object ChessRules {
 
     private fun addIfAvailable(moves: MutableList<ChessMove>, p: ChessPosition, from: Int, to: Int) {
         val target = p.board[to]
-        if (target == '.' || target.isUpperCase() != p.whiteToMove) moves += ChessMove(from, to)
+        if (target == '.' || (target.isUpperCase() != p.whiteToMove && target.lowercaseChar() != 'k')) moves += ChessMove(from, to)
     }
 
     private fun addSliding(moves: MutableList<ChessMove>, p: ChessPosition, from: Int, row: Int, col: Int, dirs: List<Pair<Int, Int>>) {
@@ -232,7 +252,7 @@ object ChessRules {
                 val target = p.board[to]
                 if (target == '.') moves += ChessMove(from, to)
                 else {
-                    if (target.isUpperCase() != p.whiteToMove) moves += ChessMove(from, to)
+                    if (target.isUpperCase() != p.whiteToMove && target.lowercaseChar() != 'k') moves += ChessMove(from, to)
                     break
                 }
                 r += dr; c += dc
