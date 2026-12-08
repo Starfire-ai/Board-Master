@@ -20,6 +20,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +54,10 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     var agreedDraw by remember { mutableStateOf(false) }
     var resignedBy by remember { mutableStateOf<DraughtsSide?>(null) }
     var confirmResign by remember { mutableStateOf(false) }
+    var vsAi by remember { mutableStateOf(false) }
+    var humanSide by remember { mutableStateOf(DraughtsSide.WHITE) }
+    var aiLevel by remember { mutableStateOf(4) }
+    var aiThinking by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves(rules)
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -64,6 +71,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     val draw = repetitionDraw || quietMoveDraw
     val gameOver = noMoves || draw || agreedDraw || resignedBy != null
     val status = when {
+        aiThinking -> "AI thinking…"
         agreedDraw -> "Draw by agreement"
         resignedBy == DraughtsSide.WHITE -> "White resigned · Black wins"
         resignedBy == DraughtsSide.BLACK -> "Black resigned · White wins"
@@ -71,6 +79,13 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         noMoves -> if (position.sideToMove == DraughtsSide.WHITE) "Black wins" else "White wins"
         position.sideToMove == DraughtsSide.WHITE -> "White to move"
         else -> "Black to move"
+    }
+
+    fun resetGame() {
+        position = DraughtsPosition.initial(rules)
+        history.clear(); history.add(position)
+        moves.clear(); selected = null; drawOfferBy = null
+        agreedDraw = false; resignedBy = null
     }
 
     fun play(move: DraughtsMove) {
@@ -83,7 +98,18 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                 if (move.landings.size > 1) " (${move.landings.size} jumps)" else ""
         )
         selected = null
-        drawOfferBy = null
+    }
+
+    LaunchedEffect(position, rules, vsAi, humanSide, aiLevel, gameOver) {
+        if (vsAi && !gameOver && position.sideToMove != humanSide) {
+            aiThinking = true
+            val snapshot = position
+            val move = withContext(Dispatchers.Default) {
+                DraughtsAi.chooseMove(snapshot, rules, aiLevel)?.move
+            }
+            if (position === snapshot && move != null) play(move)
+            aiThinking = false
+        }
     }
 
     Column(
@@ -97,16 +123,23 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             Text("DRAUGHTS · ${rules.id.uppercase()}", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        TextButton(onClick = {
-            rules = when (rules.id) {
-                "english" -> DraughtsVariants.INTERNATIONAL
-                "international" -> DraughtsVariants.RUSSIAN
-                else -> DraughtsVariants.ENGLISH
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = {
+                rules = when (rules.id) {
+                    "english" -> DraughtsVariants.INTERNATIONAL
+                    "international" -> DraughtsVariants.RUSSIAN
+                    else -> DraughtsVariants.ENGLISH
+                }
+                resetGame()
+            }) { Text(rules.id.uppercase(), color = DraughtsBrass) }
+            TextButton(onClick = { vsAi = !vsAi; resetGame() }) { Text(if (vsAi) "Two players" else "Play vs AI", color = DraughtsPaper) }
+            if (vsAi) {
+                TextButton(onClick = { aiLevel = if (aiLevel == 8) 1 else aiLevel + 1 }) { Text("AI $aiLevel", color = DraughtsMuted) }
+                TextButton(onClick = { humanSide = if (humanSide == DraughtsSide.WHITE) DraughtsSide.BLACK else DraughtsSide.WHITE; resetGame() }) {
+                    Text(if (humanSide == DraughtsSide.WHITE) "Play White" else "Play Black", color = DraughtsMuted)
+                }
             }
-            position = DraughtsPosition.initial(rules)
-            history.clear(); history.add(position)
-            moves.clear(); selected = null
-        }) { Text("Switch ruleset · current: ${rules.id.uppercase()}", color = DraughtsBrass) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerLabel("BLACK", position.sideToMove == DraughtsSide.BLACK, Modifier.weight(1f))
             PlayerLabel("WHITE", position.sideToMove == DraughtsSide.WHITE, Modifier.weight(1f))
@@ -128,7 +161,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                         }
                         Box(
                             modifier = Modifier.weight(1f).aspectRatio(1f).background(colour)
-                                .clickable(enabled = playable && !gameOver) {
+                                .clickable(enabled = playable && !gameOver && !aiThinking && (!vsAi || position.sideToMove == humanSide)) {
                                     val chosen = selectedMoves.firstOrNull { it.destination == square }
                                     when {
                                         chosen != null -> play(chosen)
@@ -178,7 +211,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                     if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
                     selected = null; drawOfferBy = null; agreedDraw = false; resignedBy = null
                 }
-            }, enabled = history.size > 1) { Text("Undo", color = DraughtsPaper) }
+            }, enabled = history.size > 1 && !vsAi) { Text("Undo", color = DraughtsPaper) }
         }
         if (!gameOver) {
             when {
