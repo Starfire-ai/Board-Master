@@ -41,6 +41,18 @@ object DraughtsVariants {
         maximumCapture = false
     )
 
+    val RUSSIAN = DraughtsRuleset(
+        id = "russian",
+        boardSize = 8,
+        startingRows = 3,
+        whiteStarts = true,
+        menCaptureBackward = true,
+        flyingKings = true,
+        maximumCapture = false,
+        promotionStopsSequence = false,
+        promoteImmediatelyDuringCapture = true
+    )
+
     val INTERNATIONAL = DraughtsRuleset(
         id = "international",
         boardSize = 10,
