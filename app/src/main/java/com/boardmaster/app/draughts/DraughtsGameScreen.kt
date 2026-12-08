@@ -41,7 +41,7 @@ private val DraughtsBrass = Color(0xFFC5A66A)
 
 @Composable
 fun DraughtsGameScreen(onBack: () -> Unit) {
-    val rules = DraughtsVariants.ENGLISH
+    var rules by remember { mutableStateOf(DraughtsVariants.ENGLISH) }
     var position by remember { mutableStateOf(DraughtsPosition.initial(rules)) }
     val history = remember { mutableStateListOf(position) }
     val moves = remember { mutableStateListOf<String>() }
@@ -72,9 +72,15 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             Text("‹  BACK", color = DraughtsBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
             Spacer(Modifier.weight(1f))
-            Text("DRAUGHTS · ENGLISH", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("DRAUGHTS · ${rules.id.uppercase()}", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        TextButton(onClick = {
+            rules = if (rules.id == "english") DraughtsVariants.INTERNATIONAL else DraughtsVariants.ENGLISH
+            position = DraughtsPosition.initial(rules)
+            history.clear(); history.add(position)
+            moves.clear(); selected = null
+        }) { Text("Switch ruleset · current: ${rules.id.uppercase()}", color = DraughtsBrass) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerLabel("BLACK", position.sideToMove == DraughtsSide.BLACK, Modifier.weight(1f))
             PlayerLabel("WHITE", position.sideToMove == DraughtsSide.WHITE, Modifier.weight(1f))
@@ -154,7 +160,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                 Text(if (moves.isEmpty()) "Moves will appear here." else moves.takeLast(5).joinToString("   "), color = DraughtsPaper, fontSize = 12.sp)
             }
         }
-        Text("Local two-player · English/American rules", color = DraughtsMuted, fontSize = 11.sp)
+        Text("Local two-player · ${rules.id.replace('_', ' ')} rules", color = DraughtsMuted, fontSize = 11.sp)
     }
 }
 
