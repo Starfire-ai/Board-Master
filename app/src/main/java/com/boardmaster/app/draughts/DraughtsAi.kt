@@ -43,7 +43,7 @@ object DraughtsAi {
                 var alpha = -INFINITY
                 val ordered = orderMoves(position, rootMoves, rules, table[searchKey(position, rules)]?.best)
                 for (move in ordered) {
-                    checkTime(deadline, counter.value)
+                    checkTime(deadline)
                     val child = DraughtsEngine.applyGenerated(position, move, rules)
                     val score = -negamax(child, depth - 1, -INFINITY, -alpha, 1, rules, deadline, table, counter)
                     if (score > iterationScore) {
@@ -153,7 +153,7 @@ object DraughtsAi {
         return "${rules.id}|$boardKey|${position.quietKingPlies}|$repeats"
     }
 
-    private fun checkTime(deadline: Long, nodes: Long) {
-        if ((nodes and 127L) == 0L && System.nanoTime() >= deadline) throw SearchTimeout
+    private fun checkTime(deadline: Long) {
+        if (System.nanoTime() >= deadline) throw SearchTimeout
     }
 }
