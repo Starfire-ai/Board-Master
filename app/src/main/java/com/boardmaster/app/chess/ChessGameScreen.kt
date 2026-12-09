@@ -106,8 +106,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var fenError by remember { mutableStateOf<String?>(null) }
     var showPgnDialog by remember { mutableStateOf(false) }
     var pgnText by remember { mutableStateOf("") }
-    var playAgainstAi by remember { mutableStateOf(false) }
-    var aiDifficulty by remember { mutableStateOf(3) }
+    var playAgainstAi by remember { mutableStateOf(prefs.getBoolean("vs_ai", false)) }
+    var aiDifficulty by remember { mutableStateOf(prefs.getInt("ai_level", 3).coerceIn(1, 8)) }
     var aiThinking by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves()
@@ -126,6 +126,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
         prefs.edit()
             .putString("positions", positions.joinToString("\n") { it.toFen() })
             .putString("moves", moves.joinToString("\n"))
+            .putBoolean("vs_ai", playAgainstAi)
+            .putInt("ai_level", aiDifficulty)
             .apply()
     }
 
@@ -134,6 +136,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
         positions.clear(); positions.add(position)
         moves.clear(); selected = null; promotionMove = null; drawClaimed = false
         drawOfferBy = null; agreedDraw = false; resignedBy = null; flaggedOut = null
+        aiThinking = false
         whiteSeconds = selectedClock?.seconds ?: 0
         blackSeconds = selectedClock?.seconds ?: 0
         clockStarted = selectedClock != null
