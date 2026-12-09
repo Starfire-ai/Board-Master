@@ -61,12 +61,12 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle assembleRelease bundleRelease \\
-            -PVERSION_CODE="$VERSION_CODE" \\
-            -PVERSION_NAME="$VERSION_NAME" \\
-            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \\
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \\
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \\
+          gradle assembleRelease bundleRelease \
+            -PVERSION_CODE="$VERSION_CODE" \
+            -PVERSION_NAME="$VERSION_NAME" \
+            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Upload release APK and AAB
