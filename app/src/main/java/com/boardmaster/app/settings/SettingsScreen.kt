@@ -17,7 +17,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private val SettingsBackground = Color(0xFF101713)
 private val SettingsPanel = Color(0xFF1B2821)
@@ -41,6 +48,19 @@ fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
     var selected by remember { mutableStateOf(loadBoardPalette(context).id) }
+    var updateInfo by remember { mutableStateOf<BoardMasterUpdate?>(null) }
+    var updateStatus by remember { mutableStateOf("Check whether a newer BoardMaster version is available.") }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var downloadReady by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    DisposableEffect(context) {
+        val receiver = AppUpdateManager.registerDownloadCompletion(context) {
+            downloadReady = true
+            updateStatus = "Update downloaded. Tap Install update to continue."
+        }
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().background(SettingsBackground).padding(20.dp),
@@ -49,6 +69,49 @@ fun SettingsScreen(onBack: () -> Unit) {
         Text("‹  BACK", color = SettingsBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
         Text("Settings", color = SettingsText, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
+        Text("APP UPDATES", color = SettingsBrass, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("Installed version: ${androidx.compose.ui.platform.LocalContext.current.packageManager.getPackageInfo(context.packageName, 0).versionName}", color = SettingsMuted, fontSize = 12.sp)
+        Text(updateStatus, color = SettingsMuted, fontSize = 12.sp)
+        TextButton(
+            enabled = !checkingUpdate,
+            onClick = {
+                scope.launch {
+                    checkingUpdate = true
+                    updateStatus = "Checking for updates…"
+                    when (val result = AppUpdateManager.checkForUpdate()) {
+                        UpdateCheckResult.UpToDate -> {
+                            updateInfo = null
+                            downloadReady = false
+                            updateStatus = "BoardMaster is up to date."
+                        }
+                        is UpdateCheckResult.Available -> {
+                            updateInfo = result.update
+                            downloadReady = false
+                            updateStatus = "Version ${result.update.versionName} is available."
+                        }
+                        is UpdateCheckResult.Failed -> updateStatus = result.message
+                    }
+                    checkingUpdate = false
+                }
+            }
+        ) { Text(if (checkingUpdate) "Checking…" else "Check for updates", color = SettingsText) }
+        updateInfo?.let { update ->
+            TextButton(onClick = {
+                runCatching {
+                    AppUpdateManager.downloadUpdate(context, update)
+                    updateStatus = "Downloading version ${update.versionName}…"
+                }.onFailure {
+                    updateStatus = "Could not start the download. Try again."
+                }
+            }) { Text("Download update", color = SettingsBrass) }
+        }
+        if (downloadReady) {
+            TextButton(onClick = {
+                val opened = runCatching { AppUpdateManager.installDownloadedUpdate(context) }.getOrDefault(false)
+                updateStatus = if (opened) "Android's installer opened. Approve the update there."
+                else "Allow BoardMaster to install unknown apps in Android settings, then tap Install update again."
+            }) { Text("Install update", color = SettingsBrass) }
+        }
         Text("Board appearance", color = SettingsBrass, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Text("Choose a board palette. The selection is used across Chess, Draughts and Go.", color = SettingsMuted, fontSize = 12.sp)
         BoardPalettes.all.forEach { palette ->
