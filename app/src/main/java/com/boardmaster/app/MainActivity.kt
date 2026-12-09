@@ -4,6 +4,8 @@ import com.boardmaster.app.chess.ChessGameScreen
 import com.boardmaster.app.draughts.DraughtsGameScreen
 import com.boardmaster.app.go.GoGameScreen
 import com.boardmaster.app.settings.SettingsScreen
+import com.boardmaster.app.settings.AppUpdateManager
+import com.boardmaster.app.settings.UpdateCheckResult
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -85,6 +87,7 @@ private fun BoardMasterRoot() {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var selectedGame by remember { mutableStateOf<String?>(null) }
+    var updateAvailable by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -93,6 +96,7 @@ private fun BoardMasterRoot() {
             userId = restoredId
             screen = Screen.GAMES
         }
+        updateAvailable = AppUpdateManager.checkForUpdate() is UpdateCheckResult.Available
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
@@ -236,6 +240,11 @@ private fun BoardMasterRoot() {
                 }
             }
 
+            if (updateAvailable && screen != Screen.SETTINGS) {
+                TextButton(onClick = { screen = Screen.SETTINGS }) {
+                    Text("A BoardMaster update is available · Open Settings", color = Brass)
+                }
+            }
             notice?.let { Text(it, color = Brass, fontSize = 12.sp) }
             if (busy) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
