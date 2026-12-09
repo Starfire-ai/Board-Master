@@ -125,4 +125,13 @@ class ChessRulesTest {
         assertEquals("O-O+", ChessNotation.toSan(position, castle))
     }
 
+    @Test fun offlineChessAiReturnsALegalMoveAcrossDifficultyLevels() {
+        val position = ChessPosition.initial()
+        listOf(1, 4).forEach { level ->
+            val move = ChessAi.bestMove(position, level)
+            assertNotNull(move)
+            assertTrue(move in position.legalMoves())
+        }
+    }
+
 }
