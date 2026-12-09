@@ -134,4 +134,12 @@ class ChessRulesTest {
         }
     }
 
+    @Test fun offlineChessAiFindsImmediateCheckmate() {
+        val position = ChessPosition.fromFen("7k/8/5KQ1/8/8/8/8/8 w - - 0 1")
+        val move = ChessAi.bestMove(position, 4)
+        assertNotNull(move)
+        assertEquals("g6g7", move!!.toUci())
+        assertTrue(ChessRules.isCheckmate(position.play(move)))
+    }
+
 }
