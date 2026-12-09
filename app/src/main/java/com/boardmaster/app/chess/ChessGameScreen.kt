@@ -208,7 +208,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 selectedClock = ChessClockPresets[nextIndex]
                 resetGame()
             }) { Text(selectedClock?.label ?: "Untimed", color = ChessBrass, fontSize = 10.sp) }
-            Text("CHESS · LOCAL", color = ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("CHESS · OFFLINE", color = ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         Text(
             when {
