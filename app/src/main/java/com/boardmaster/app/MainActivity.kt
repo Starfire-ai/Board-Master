@@ -75,11 +75,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, CHESS, DRAUGHTS, GO, SETTINGS }
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, CHESS, DRAUGHTS, GO, SETTINGS }
 
 @Composable
 private fun BoardMasterRoot() {
-    var screen by remember { mutableStateOf(Screen.WELCOME) }
+    var screen by remember { mutableStateOf(Screen.GAMES) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var userId by remember { mutableStateOf<String?>(null) }
@@ -94,8 +94,8 @@ private fun BoardMasterRoot() {
         val restoredId = runCatching { authRepository.currentUserId() }.getOrNull()
         if (restoredId != null) {
             userId = restoredId
-            screen = Screen.GAMES
         }
+        screen = Screen.GAMES
         updateAvailable = AppUpdateManager.checkForUpdate() is UpdateCheckResult.Available
     }
 
@@ -113,6 +113,7 @@ private fun BoardMasterRoot() {
                             Screen.CREATE_ACCOUNT -> "Create your account."
                             Screen.SIGN_IN -> "Welcome back."
                             Screen.GAMES -> "Choose your game."
+                            Screen.GAME_ENTRY -> "Enter ${selectedGame ?: "your game"}."
                             Screen.CHESS -> "Chess."
                             Screen.DRAUGHTS -> "Draughts."
                             Screen.GO -> "Go."
@@ -179,7 +180,7 @@ private fun BoardMasterRoot() {
                                             userId = result.userId ?: userId
                                             guest = false
                                             notice = result.message
-                                            if (result.userId != null) screen = Screen.GAMES
+                                            if (result.userId != null) screen = gameScreen(selectedGame)
                                         }
                                         .onFailure { notice = friendlyError(it) }
                                 } else {
@@ -187,7 +188,7 @@ private fun BoardMasterRoot() {
                                         .onSuccess {
                                             userId = it
                                             guest = false
-                                            screen = Screen.GAMES
+                                            screen = gameScreen(selectedGame)
                                             password = ""
                                         }
                                         .onFailure { notice = friendlyError(it) }
@@ -197,6 +198,35 @@ private fun BoardMasterRoot() {
                         }
                     }
                     SecondaryAction("Back") { screen = if (userId != null) Screen.GAMES else Screen.WELCOME; notice = null }
+                }
+                Screen.GAME_ENTRY -> {
+                    Text(
+                        "Your BoardMaster account works across Chess, Draughts and Go. Each game keeps its own settings and progress.",
+                        color = Muted, fontSize = 13.sp
+                    )
+                    if (userId != null) {
+                        PrimaryAction("Continue to ${selectedGame ?: "game"}", busy) {
+                            screen = gameScreen(selectedGame)
+                        }
+                    } else {
+                        PrimaryAction("Continue as Guest", busy) {
+                            scope.launch {
+                                busy = true
+                                notice = null
+                                runCatching { authRepository.continueAsGuest() }
+                                    .onSuccess {
+                                        userId = it
+                                        guest = true
+                                        screen = gameScreen(selectedGame)
+                                    }
+                                    .onFailure { notice = friendlyError(it) }
+                                busy = false
+                            }
+                        }
+                        SecondaryAction("Sign In") { screen = Screen.SIGN_IN; notice = null }
+                        SecondaryAction("Create Account") { screen = Screen.CREATE_ACCOUNT; notice = null }
+                    }
+                    SecondaryAction("Back to games") { screen = Screen.GAMES; notice = null }
                 }
                 Screen.CHESS -> {
                     ChessGameScreen(onBack = { screen = Screen.GAMES })
@@ -213,9 +243,9 @@ private fun BoardMasterRoot() {
                 Screen.GAMES -> {
                     Text("Signed in as " + if (guest) "guest" else "registered player", color = Muted, fontSize = 13.sp)
                     Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess"; screen = Screen.CHESS }
-                    GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts"; screen = Screen.DRAUGHTS }
-                    GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go"; screen = Screen.GO }
+                    GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.CHESS }
+                    GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.DRAUGHTS }
+                    GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.GO }
 
                     Spacer(modifier = Modifier.weight(1f))
                     SecondaryAction("Settings") { screen = Screen.SETTINGS }
@@ -231,7 +261,7 @@ private fun BoardMasterRoot() {
                                     userId = null
                                     guest = false
                                     selectedGame = null
-                                    screen = Screen.WELCOME
+                                    screen = Screen.GAMES
                                 }
                                 .onFailure { notice = friendlyError(it) }
                             busy = false
@@ -308,6 +338,13 @@ private fun GameTile(title: String, subtitle: String, mark: String, onClick: () 
         }
         Text("›", color = Brass, fontSize = 26.sp)
     }
+}
+
+private fun gameScreen(game: String?): Screen = when (game) {
+    "Chess" -> Screen.CHESS
+    "Draughts" -> Screen.DRAUGHTS
+    "Go" -> Screen.GO
+    else -> Screen.GAMES
 }
 
 private fun friendlyError(error: Throwable): String {
