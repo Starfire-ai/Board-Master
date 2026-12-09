@@ -48,13 +48,14 @@ fun SettingsScreen(onBack: () -> Unit) {
     var updateInfo by remember { mutableStateOf<BoardMasterUpdate?>(null) }
     var updateStatus by remember { mutableStateOf("Check whether a newer BoardMaster version is available.") }
     var checkingUpdate by remember { mutableStateOf(false) }
-    var downloadReady by remember { mutableStateOf(false) }
+    var downloadReady by remember { mutableStateOf(AppUpdateManager.hasCompletedDownload(context)) }
     val scope = rememberCoroutineScope()
 
     DisposableEffect(context) {
-        val receiver = AppUpdateManager.registerDownloadCompletion(context) {
-            downloadReady = true
-            updateStatus = "Update downloaded. Tap Install update to continue."
+        val receiver = AppUpdateManager.registerDownloadCompletion(context) { successful ->
+            downloadReady = successful
+            updateStatus = if (successful) "Update downloaded. Tap Install update to continue."
+                else "The update download failed. Check your connection and download it again."
         }
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
