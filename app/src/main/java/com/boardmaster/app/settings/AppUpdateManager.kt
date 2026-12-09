@@ -133,14 +133,30 @@ object AppUpdateManager {
         return true
     }
 
-    fun registerDownloadCompletion(context: Context, onCompleted: () -> Unit): BroadcastReceiver {
+    fun hasCompletedDownload(context: Context): Boolean {
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val id = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(PENDING_DOWNLOAD_ID, -1L)
+        if (id < 0L) return false
+        return manager.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
+            cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) ==
+                DownloadManager.STATUS_SUCCESSFUL
+        }
+    }
+
+    fun registerDownloadCompletion(context: Context, onCompleted: (Boolean) -> Unit): BroadcastReceiver {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
                 val expected = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .getLong(PENDING_DOWNLOAD_ID, -1L)
                 if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2L) == expected) {
-                    onCompleted()
+                    val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                    val successful = manager.query(DownloadManager.Query().setFilterById(expected)).use { cursor ->
+                        cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) ==
+                            DownloadManager.STATUS_SUCCESSFUL
+                    }
+                    onCompleted(successful)
                 }
             }
         }
