@@ -5,6 +5,8 @@ import com.boardmaster.app.settings.loadBoardPalette
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -104,6 +106,9 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var fenError by remember { mutableStateOf<String?>(null) }
     var showPgnDialog by remember { mutableStateOf(false) }
     var pgnText by remember { mutableStateOf("") }
+    var playAgainstAi by remember { mutableStateOf(false) }
+    var aiDifficulty by remember { mutableStateOf(3) }
+    var aiThinking by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves()
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -151,6 +156,20 @@ fun ChessGameScreen(onBack: () -> Unit) {
         saveGame()
     }
 
+    LaunchedEffect(position.toFen(), playAgainstAi, gameOver, aiDifficulty) {
+        if (playAgainstAi && !position.whiteToMove && !gameOver) {
+            val thinkingPosition = position.toFen()
+            aiThinking = true
+            val response = withContext(Dispatchers.Default) {
+                ChessAi.bestMove(position, aiDifficulty)
+            }
+            if (response != null && position.toFen() == thinkingPosition && playAgainstAi && !gameOver) {
+                play(response)
+            }
+            aiThinking = false
+        }
+    }
+
     LaunchedEffect(clockStarted, position.whiteToMove, gameOver, selectedClock) {
         if (clockStarted && selectedClock != null && !gameOver) {
             while (true) {
@@ -175,6 +194,13 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
             Spacer(Modifier.weight(1f))
             TextButton(onClick = {
+                playAgainstAi = !playAgainstAi
+                resetGame()
+            }) { Text(if (playAgainstAi) "Vs AI" else "Local", color = ChessBrass, fontSize = 10.sp) }
+            if (playAgainstAi) TextButton(onClick = { aiDifficulty = aiDifficulty % 8 + 1; resetGame() }) {
+                Text("Level $aiDifficulty", color = ChessBrass, fontSize = 10.sp)
+            }
+            TextButton(onClick = {
                 val nextIndex = (ChessClockPresets.indexOf(selectedClock) + 1) % ChessClockPresets.size
                 selectedClock = ChessClockPresets[nextIndex]
                 resetGame()
@@ -194,8 +220,9 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 fivefoldDraw -> "Draw by fivefold repetition"
                 seventyFiveMoveDraw -> "Draw by 75-move rule"
                 insufficientMaterial -> "Draw by insufficient material"
+                aiThinking -> "BoardMaster is thinking…"
                 checked -> if (position.whiteToMove) "White to move · Check" else "Black to move · Check"
-                else -> if (position.whiteToMove) "White to move" else "Black to move"
+                else -> if (position.whiteToMove) "White to move" else if (playAgainstAi) "BoardMaster to move" else "Black to move"
             },
             color = if (gameOver || checked) ChessBrass else ChessPaper,
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold
@@ -226,7 +253,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         Box(
                             modifier = Modifier.weight(1f).aspectRatio(1f)
                                 .background(cellColor)
-                                .clickable(enabled = !gameOver) {
+                                .clickable(enabled = !gameOver && !aiThinking && !(playAgainstAi && !position.whiteToMove)) {
                                     val chosenMove = selectedMoves.firstOrNull { it.to == square }
                                     when {
                                         chosenMove != null -> {
@@ -267,9 +294,12 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 Text("New game")
             }
             OutlinedAction("Undo", enabled = positions.size > 1 && selectedClock == null) {
-                positions.removeAt(positions.lastIndex)
+                val pliesToUndo = if (playAgainstAi) minOf(2, positions.size - 1) else 1
+                repeat(pliesToUndo) {
+                    positions.removeAt(positions.lastIndex)
+                    if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
+                }
                 position = positions.last()
-                if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
                 selected = null
                 drawClaimed = false
                 drawOfferBy = null; agreedDraw = false; resignedBy = null
@@ -319,7 +349,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text("Local two-player · Standard chess rules and draw claims", color = ChessMuted, fontSize = 11.sp)
+        Text(if (playAgainstAi) "Offline AI · Level $aiDifficulty · Standard chess rules" else "Local two-player · Standard chess rules and draw claims", color = ChessMuted, fontSize = 11.sp)
     }
 
     if (showFenDialog) {
