@@ -153,4 +153,38 @@ class GoEngineTest {
         assertEquals("(;GM[1]FF[4]CA[UTF-8]AP[BoardMaster]SZ[9]KM[6.5]RU[Japanese];B[dc];W[])", sgf)
     }
 
+    @Test fun offlineGoAiReturnsLegalPlacementForAllStandardRulesets() {
+        listOf(
+            GoRulesets.JAPANESE,
+            GoRulesets.CHINESE,
+            GoRulesets.AGA,
+            GoRulesets.NEW_ZEALAND
+        ).forEach { rules ->
+            val position = GoPosition.initial(9, rules)
+            val move = GoAi.bestMove(position, rules, 5)
+            assertNotNull(move)
+            assertFalse(move!!.isPass)
+            assertTrue(move in position.legalMoves(rules))
+        }
+    }
+
+    @Test fun offlineGoAiCanSelectAForcedCapture() {
+        val rules = GoRulesets.JAPANESE
+        val board = IntArray(81)
+        board[point(9, 0, 1)] = 1
+        board[point(9, 1, 1)] = 2
+        board[point(9, 2, 1)] = 1
+        board[point(9, 1, 0)] = 1
+        val key = GoEngine.boardKey(board)
+        val position = GoPosition(
+            size = 9,
+            board = board,
+            blackToMove = true,
+            historyPositionKeys = listOf(key),
+            historySituationKeys = listOf("$key|B")
+        )
+        val move = GoAi.bestMove(position, rules, 8)
+        assertEquals(point(9, 1, 2), move?.point)
+    }
+
 }
