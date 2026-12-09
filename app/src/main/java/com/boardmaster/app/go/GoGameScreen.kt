@@ -3,6 +3,9 @@ package com.boardmaster.app.go
 import com.boardmaster.app.settings.loadBoardPalette
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,6 +71,9 @@ fun GoGameScreen(onBack: () -> Unit) {
     var confirmResign by remember { mutableStateOf(false) }
     var showSgfDialog by remember { mutableStateOf(false) }
     var sgfText by remember { mutableStateOf("") }
+    var playAgainstAi by remember { mutableStateOf(prefs.getBoolean("vs_ai", false)) }
+    var aiDifficulty by remember { mutableStateOf(prefs.getInt("ai_level", 3).coerceIn(1, 8)) }
+    var aiThinking by remember { mutableStateOf(false) }
 
     val waitingForAgreement = position.consecutivePasses >= 2 && rules.endByAgreement && !position.finished
     val gameOver = position.finished || (position.consecutivePasses >= 2 && !rules.endByAgreement) || resignedBy != null
@@ -83,6 +89,8 @@ fun GoGameScreen(onBack: () -> Unit) {
             .putString("dead_marks", deadMarks.joinToString(","))
             .putString("moves", moves.joinToString("\n") { it.toSaveToken() })
             .putString("move_counts", moveCounts.joinToString(","))
+            .putBoolean("vs_ai", playAgainstAi)
+            .putInt("ai_level", aiDifficulty)
             .apply()
     }
 
@@ -95,6 +103,7 @@ fun GoGameScreen(onBack: () -> Unit) {
         notice = null
         deadMarks = emptySet()
         resignedBy = null
+        aiThinking = false
         saveGame()
     }
 
@@ -113,6 +122,20 @@ fun GoGameScreen(onBack: () -> Unit) {
             .onFailure { notice = it.message ?: "That move is not legal." }
     }
 
+    LaunchedEffect(GoEngine.boardKey(position.board), position.blackToMove, position.consecutivePasses, position.finished, playAgainstAi, aiDifficulty) {
+        if (playAgainstAi && !position.blackToMove && !gameOver && !waitingForAgreement) {
+            val thinkingKey = GoEngine.boardKey(position.board)
+            aiThinking = true
+            val response = withContext(Dispatchers.Default) {
+                GoAi.bestMove(position, rules, aiDifficulty)
+            }
+            if (response != null && GoEngine.boardKey(position.board) == thinkingKey &&
+                playAgainstAi && !position.blackToMove && !gameOver
+            ) play(response)
+            aiThinking = false
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -121,7 +144,13 @@ fun GoGameScreen(onBack: () -> Unit) {
             Text("‹  BACK", color = GoBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
             Spacer(Modifier.weight(1f))
-            Text("GO · LOCAL", color = GoMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            TextButton(onClick = { playAgainstAi = !playAgainstAi; resetGame() }) {
+                Text(if (playAgainstAi) "Vs AI" else "Local", color = GoBrass, fontSize = 10.sp)
+            }
+            if (playAgainstAi) TextButton(onClick = { aiDifficulty = aiDifficulty % 8 + 1; resetGame() }) {
+                Text("L$aiDifficulty", color = GoBrass, fontSize = 10.sp)
+            }
+            Text("GO · OFFLINE", color = GoMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         Text(
             when {
@@ -129,7 +158,9 @@ fun GoGameScreen(onBack: () -> Unit) {
                 resignedBy == false -> "White resigned · Black wins"
                 gameOver -> "Game complete · both players passed"
                 waitingForAgreement -> "Both players passed · agree or resume"
+                aiThinking -> "BoardMaster is thinking…"
                 position.blackToMove -> "Black to move"
+                playAgainstAi -> "BoardMaster to move"
                 else -> "White to move"
             },
             color = if (gameOver) GoBrass else GoPaper,
@@ -180,7 +211,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                             val stone = position.board[point]
                             Box(
                                 modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clickable(enabled = if (gameOver) resignedBy == null && stone != 0 else !waitingForAgreement && stone == 0) {
+                                    .clickable(enabled = !aiThinking && !(playAgainstAi && !position.blackToMove) && (if (gameOver) resignedBy == null && stone != 0 else !waitingForAgreement && stone == 0)) {
                                         if (gameOver) {
                                             val group = GoEngine.groupStones(position, point)
                                             deadMarks = if (point in deadMarks) deadMarks - group else deadMarks + group
@@ -203,14 +234,17 @@ fun GoGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { play(GoMove.pass()) }, enabled = !gameOver && !waitingForAgreement,
+            Button(onClick = { play(GoMove.pass()) }, enabled = !gameOver && !waitingForAgreement && !aiThinking && !(playAgainstAi && !position.blackToMove),
                 modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = GoBrass, contentColor = Color(0xFF101713))) {
                 Text("Pass")
             }
             TextButton(onClick = {
                 if (history.size > 1) {
-                    history.removeAt(history.lastIndex)
-                    moveCounts.removeAt(moveCounts.lastIndex)
+                    val pliesToUndo = if (playAgainstAi) minOf(2, history.size - 1) else 1
+                    repeat(pliesToUndo) {
+                        history.removeAt(history.lastIndex)
+                        moveCounts.removeAt(moveCounts.lastIndex)
+                    }
                     while (moves.size > moveCounts.last()) moves.removeAt(moves.lastIndex)
                     position = history.last()
                     notice = null
@@ -265,7 +299,7 @@ fun GoGameScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text("Local two-player · ${rules.id.replace('_', ' ')} rules · ${moves.size} moves", color = GoMuted, fontSize = 10.sp)
+        Text(if (playAgainstAi) "Offline tactical AI · Level $aiDifficulty · ${rules.id.replace('_', ' ')} rules" else "Local two-player · ${rules.id.replace('_', ' ')} rules · ${moves.size} moves", color = GoMuted, fontSize = 10.sp)
     }
     if (showSgfDialog) {
         androidx.compose.material3.AlertDialog(
