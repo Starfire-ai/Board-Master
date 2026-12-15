@@ -54,7 +54,7 @@ The hosted project has these migrations:
 - `20261215030602_validate_chess_draughts_game_type_constraints`
 - `20261215030624_block_anonymous_access_to_online_data`
 - `20261215031216_tighten_public_table_grants`
-- `20261215031840_limit_client_writes_to_safe_columns`
+- `20261215031442_limit_client_writes_to_safe_columns`
 
 The last five migrations are committed in `supabase/migrations` and applied to the hosted BoardMaster project. All five game-type constraints were validated successfully and now allow only Chess and Draughts (or NULL for the generic achievement catalogue).
 
