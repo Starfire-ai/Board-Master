@@ -53,16 +53,18 @@ The hosted project has these migrations:
 - `20261215030556_limit_games_to_chess_and_draughts`
 - `20261215030602_validate_chess_draughts_game_type_constraints`
 - `20261215030624_block_anonymous_access_to_online_data`
+- `20261215031216_tighten_public_table_grants`
 
-The last three migrations are committed in `supabase/migrations` and applied to the hosted BoardMaster project. All five game-type constraints were validated successfully and now allow only Chess and Draughts (or NULL for the generic achievement catalogue).
+The last four migrations are committed in `supabase/migrations` and applied to the hosted BoardMaster project. All five game-type constraints were validated successfully and now allow only Chess and Draughts (or NULL for the generic achievement catalogue).
 
 ## Security review status
 
 - RLS is enabled on all ten application tables.
 - Restrictive permanent-account policies are present on all ten tables.
-- Supabase's security linter still reports anonymous-access warnings because existing permissive policies target the `authenticated` role; the linter does not establish that the JWT-based restrictive policies have been runtime-tested. Test with both anonymous and permanent JWTs before public launch.
-- Leaked Password Protection is still reported as disabled and must be enabled in the dashboard.
-- Table grants are broader than ideal at the SQL privilege layer. RLS is the current row-level enforcement; review and narrow grants only alongside client/API integration tests so legitimate access is not broken.
+- All ten tables have RLS enabled. Anonymous (`anon`) table privileges have been revoked. Authenticated clients have SELECT only by default; INSERT/UPDATE are granted only to profiles, friendships, tournaments, tournament participants and lesson progress where matching RLS policies exist. Authenticated DELETE, TRUNCATE, REFERENCES and TRIGGER privileges are not granted. Game sessions, moves, ratings and awarded achievements remain server-managed.
+- A transaction-only RLS probe using the existing anonymous Auth user ID confirmed the temporary profile row was hidden when `is_anonymous=true` and visible when the same test identity was marked permanent; the transaction was rolled back. This simulates JWT claims at the database layer and is not a substitute for end-to-end tests through the Android client and Supabase Data API.
+- Supabase's security linter still reports anonymous-access warnings because its check flags permissive policies targeting `authenticated` while anonymous sign-ins are enabled. The separate restrictive JWT policies are in place, and the database-level probe passed; retain the warning as a review item until end-to-end API tests confirm the boundary.
+- Leaked Password Protection is still reported as disabled. Supabase's current documentation says this feature is available on the Pro plan and above; it cannot be enabled on the current Free plan without upgrading. Do not upgrade or incur charges for this project. Revisit only if the project later moves to an eligible plan.
 
 ## Not implemented yet
 
