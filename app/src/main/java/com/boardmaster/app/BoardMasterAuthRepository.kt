@@ -54,6 +54,8 @@ class BoardMasterAuthRepository {
         auth.updateUser {
             this.password = password
         }
+        // Linking changes the is_anonymous claim; refresh before cloud features use RLS.
+        auth.refreshCurrentSession()
         return auth.currentUserOrNull()?.id ?: currentUser.id
     }
 
