@@ -35,11 +35,12 @@ Game creation, move submission, result recording and rating updates must be perf
 Verify these settings in the Supabase Dashboard for this project:
 
 1. Under **Authentication → Sign In / Providers**, enable **Allow anonymous sign-ins** only if the Android guest-to-account conversion flow continues to rely on Supabase anonymous Auth.
-2. Enable **Manual identity linking** only after confirming the client implementation uses it correctly and preserves the same Auth user ID.
-3. Keep email/password sign-in enabled for account creation and returning users. Configure email confirmation and production SMTP before public launch.
-4. Under **Project Settings → API → Exposed schemas**, confirm `public` is exposed.
-5. Enable **Leaked Password Protection** under Authentication password/security settings. This setting is not changed by the SQL migrations and remains a dashboard action.
-6. Never add the `service_role` / secret key to Android, GitHub public files, or client-side configuration.
+2. Enable **Manual identity linking**. Supabase requires this setting to convert an anonymous user by attaching an email identity.
+3. Keep email/password sign-in enabled. Guest conversion is a two-step process: the app submits the guest's email with `updateUser`, the user confirms the email, and the app then sets a password with a second `updateUser` call. The Auth user ID must remain unchanged.
+4. Under **Authentication → URL Configuration**, set the Site URL to `boardmaster://auth-callback` and add `boardmaster://auth-callback` to the allowed Redirect URLs. The Android app handles this deep link using the Supabase Kotlin Auth module.
+5. Under **Project Settings → API → Exposed schemas**, confirm `public` is exposed.
+6. Enable **Leaked Password Protection** under Authentication password/security settings. This setting is not changed by the SQL migrations and remains a dashboard action.
+7. Never add the `service_role` / secret key to Android, GitHub public files, or client-side configuration.
 
 Anonymous users receive the PostgreSQL `authenticated` role, not the `anon` role. The new restrictive policies explicitly check the JWT `is_anonymous` claim and deny anonymous identities access to the cloud application tables.
 
@@ -67,7 +68,7 @@ The last five migrations are committed in `supabase/migrations` and applied to t
 
 ## Not implemented yet
 
-The schema is a backend foundation, not a completed online platform. Authoritative match endpoints, trusted move validation, Realtime matchmaking, rating calculation, tournament pairing/round management, profile creation on sign-up, guest conversion UX and integration tests remain unfinished. Do not enable online gameplay until server-side validation and authorization are implemented and tested.
+The schema is a backend foundation, not a completed online platform. Authoritative match endpoints, trusted move validation, Realtime matchmaking, rating calculation, tournament pairing/round management, profile creation on sign-up, full guest-conversion verification against the hosted project's Auth settings, and integration tests remain unfinished. Do not enable online gameplay until server-side validation and authorization are implemented and tested.
 
 ## Guest and online access boundary
 
