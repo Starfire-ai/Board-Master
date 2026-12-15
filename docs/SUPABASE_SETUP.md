@@ -57,3 +57,9 @@ Verification performed after deployment:
 ## Not implemented yet
 
 The schema is only the first backend foundation. It does not yet provide authoritative match endpoints, realtime matchmaking, rating calculation, tournament pairing/round management, profile creation on sign-up, account conversion UX, or data cleanup. Those require application and server-side implementation plus integration tests.
+
+## Current game-scope migration
+
+BoardMaster's product scope is now Chess and Draughts only. Migration `20261215000000_limit_games_to_chess_and_draughts.sql` changes the game-type constraints so new backend records cannot be created for Go. The constraints are added as NOT VALID to preserve any historical Go rows while blocking new Go writes. Review any historical Go data before deciding whether to validate constraints or archive those rows.
+
+This migration has been committed to GitHub but has **not** been applied to a hosted project. The connected Supabase account currently does not list the BoardMaster project reference recorded above. Do not apply it to the Quran project or any other project. Verify access to the exact BoardMaster project first, then apply and test the migration there.
