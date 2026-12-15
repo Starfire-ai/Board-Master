@@ -2,7 +2,6 @@ package com.boardmaster.app
 
 import com.boardmaster.app.chess.ChessGameScreen
 import com.boardmaster.app.draughts.DraughtsGameScreen
-import com.boardmaster.app.go.GoGameScreen
 import com.boardmaster.app.settings.SettingsScreen
 import com.boardmaster.app.settings.AppUpdateManager
 import com.boardmaster.app.settings.UpdateCheckResult
@@ -75,7 +74,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, CHESS, DRAUGHTS, GO, SETTINGS }
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, CHESS, DRAUGHTS, SETTINGS }
 
 @Composable
 private fun BoardMasterRoot() {
@@ -116,7 +115,6 @@ private fun BoardMasterRoot() {
                             Screen.GAME_ENTRY -> "Enter ${selectedGame ?: "your game"}."
                             Screen.CHESS -> "Chess."
                             Screen.DRAUGHTS -> "Draughts."
-                            Screen.GO -> "Go."
                             Screen.SETTINGS -> "Settings."
                         },
                         color = Paper, fontSize = 27.sp, fontWeight = FontWeight.SemiBold
@@ -201,7 +199,7 @@ private fun BoardMasterRoot() {
                 }
                 Screen.GAME_ENTRY -> {
                     Text(
-                        "Your BoardMaster account works across Chess, Draughts and Go. Each game keeps its own settings and progress.",
+                        "Your BoardMaster account works across Chess and Draughts. Each game keeps its own settings and progress.",
                         color = Muted, fontSize = 13.sp
                     )
                     if (userId != null) {
@@ -234,9 +232,6 @@ private fun BoardMasterRoot() {
                 Screen.DRAUGHTS -> {
                     DraughtsGameScreen(onBack = { screen = Screen.GAMES })
                 }
-                Screen.GO -> {
-                    GoGameScreen(onBack = { screen = Screen.GAMES })
-                }
                 Screen.SETTINGS -> {
                     SettingsScreen(onBack = { screen = Screen.GAMES })
                 }
@@ -245,7 +240,6 @@ private fun BoardMasterRoot() {
                     Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.CHESS }
                     GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.DRAUGHTS }
-                    GameTile("Go", "Territory and influence", "碁") { selectedGame = "Go"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.GO }
 
                     Spacer(modifier = Modifier.weight(1f))
                     SecondaryAction("Settings") { screen = Screen.SETTINGS }
@@ -343,7 +337,6 @@ private fun GameTile(title: String, subtitle: String, mark: String, onClick: () 
 private fun gameScreen(game: String?): Screen = when (game) {
     "Chess" -> Screen.CHESS
     "Draughts" -> Screen.DRAUGHTS
-    "Go" -> Screen.GO
     else -> Screen.GAMES
 }
 
