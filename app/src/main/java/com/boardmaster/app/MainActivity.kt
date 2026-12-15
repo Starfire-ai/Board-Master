@@ -51,11 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-private val Ink = Color(0xFF101713)
-private val Panel = Color(0xFF1B2821)
-private val Paper = Color(0xFFEDE9DC)
-private val Muted = Color(0xFF9EAA9F)
-private val Brass = Color(0xFFC5A66A)
+private val Ink = Color(0xFF080D1C)
+private val Panel = Color(0xFF111A2E)
+private val Paper = Color(0xFFF5F7FC)
+private val Muted = Color(0xFFAAB6CC)
+private val Brass = Color(0xFFD9A62E)
+private val RoyalBlue = Color(0xFF245BFF)
+private val TileBlue = Color(0xFF1A2742)
 private val authRepository = BoardMasterAuthRepository()
 
 class MainActivity : ComponentActivity() {
@@ -70,8 +72,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Ink,
                 surface = Panel,
-                primary = Brass,
-                onPrimary = Ink,
+                primary = RoyalBlue,
+                onPrimary = Color.White,
+                secondary = Brass,
+                onSecondary = Ink,
                 onBackground = Paper,
                 onSurface = Paper
             )) {
@@ -301,7 +305,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
                 Screen.GAMES -> {
                     Text("Signed in as " + if (guest) "guest" else "registered player", color = Muted, fontSize = 13.sp)
-                    Text("CHOOSE YOUR GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    Text("SELECT A GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.CHESS }
                     GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.DRAUGHTS }
 
@@ -361,7 +365,7 @@ private fun PrimaryAction(label: String, busy: Boolean, onClick: () -> Unit) {
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().height(54.dp),
         shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Brass, contentColor = Ink)
+        colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue, contentColor = Color.White)
     ) {
         Text(label, fontWeight = FontWeight.SemiBold)
     }
@@ -383,7 +387,7 @@ private fun GameTile(title: String, subtitle: String, mark: String, onClick: () 
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Box(
-            modifier = Modifier.background(Color(0xFF29392F), RoundedCornerShape(14.dp))
+            modifier = Modifier.background(TileBlue, RoundedCornerShape(14.dp))
                 .padding(horizontal = 17.dp, vertical = 14.dp),
             contentAlignment = Alignment.Center
         ) {
