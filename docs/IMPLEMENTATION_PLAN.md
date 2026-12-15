@@ -72,3 +72,42 @@ BoardMaster is limited to Chess and Checkers/Draughts. Go is out of scope. This 
 
 ## Status vocabulary
 Not started · In progress · Implemented · Testing · Verified · Blocked
+
+## Phase 7 — BoardMaster visual redesign (based on user-approved eight-screen reference)
+
+### Design system
+- [x] User-approved visual direction: deep navy / royal blue surfaces, restrained gold highlights, consistent rounded panels and thin gold accents
+- [x] Theme token preview generated with Themely
+- [x] Font pairing selected: Montserrat Bold (headings), Rajdhani SemiBold (accent labels and numeric details), Inter Regular (body)
+- [ ] Apply the complete colour, typography, spacing, shape and elevation system across every Compose screen
+- [ ] Package the supplied BoardMaster logo artwork as the Android launcher icon (adaptive and legacy icon resources)
+
+### Shared navigation and screens
+- [ ] Home screen with crown branding, profile/settings shortcuts, prominent Chess and Checkers cards, guest/account access, stats and achievements
+- [ ] Persistent five-destination navigation: Home, Stats, Awards, Profile, Settings
+- [ ] Player Profile screen
+- [ ] Statistics screen with Overall / Chess / Checkers filters and separate game records
+- [ ] Achievements screen with game-specific unlocks
+- [ ] Learning Centre with separate Chess and Checkers learning paths and practice entry
+- [ ] Hide bottom navigation during active gameplay; restore it on exit
+
+### Game screens
+- [ ] Chess: playable board, player profiles/ratings, opponent details, clocks, move history, permitted undo, new game, resign, learning entry and separate Chess progression
+- [ ] Checkers: equivalent structure, with variant selector, rules entry and separate Checkers progression
+- [ ] Keep game-specific settings independent so one game's preferences cannot alter the other
+- [ ] Responsive layout and touch-target audit on compact Android displays
+
+### Settings
+- [ ] Account: guest, sign-in and profile
+- [ ] Game preferences: default game and gameplay preferences
+- [ ] Board appearance: colours and textures
+- [ ] Piece appearance: piece styles
+- [ ] Sound: music and sound effects
+- [ ] Notifications: achievement and game alerts
+- [ ] Language: available interface languages
+- [ ] Privacy: data and account controls
+- [ ] Accessibility: visual and interaction preferences
+- [ ] About: version, credits and policies
+- [ ] Separate Chess Settings and Checkers Settings
+
+Design constraints: Chess and Checkers have equal visual priority; no ads, payments, subscriptions, premium tiers or monetisation; avoid clutter during play; support smaller Android screens; keep motion subtle and consistent. The approved reference is a visual target, not evidence that any screen is already implemented.
