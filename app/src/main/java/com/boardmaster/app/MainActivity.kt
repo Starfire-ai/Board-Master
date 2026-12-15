@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -57,8 +58,13 @@ private val Brass = Color(0xFFC5A66A)
 private val authRepository = BoardMasterAuthRepository()
 
 class MainActivity : ComponentActivity() {
+    private val authCallbackVersion = mutableIntStateOf(0)
+    private var openedFromAuthCallback = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openedFromAuthCallback = intent?.data?.scheme == "boardmaster"
+        if (openedFromAuthCallback) BoardMasterSupabase.client.handleDeeplinks(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Ink,
@@ -68,8 +74,17 @@ class MainActivity : ComponentActivity() {
                 onBackground = Paper,
                 onSurface = Paper
             )) {
-                BoardMasterRoot()
+                BoardMasterRoot(authCallbackVersion.intValue, openedFromAuthCallback)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.data?.scheme == "boardmaster") {
+            BoardMasterSupabase.client.handleDeeplinks(intent)
+            authCallbackVersion.intValue += 1
         }
     }
 }
@@ -77,9 +92,10 @@ class MainActivity : ComponentActivity() {
 private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, CHESS, DRAUGHTS, SETTINGS }
 
 @Composable
-private fun BoardMasterRoot() {
+private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Boolean) {
     var screen by remember { mutableStateOf(Screen.GAMES) }
     var email by remember { mutableStateOf("") }
+    var guestEmailSubmitted by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var userId by remember { mutableStateOf<String?>(null) }
     var guest by remember { mutableStateOf(false) }
@@ -94,8 +110,22 @@ private fun BoardMasterRoot() {
         if (restoredId != null) {
             userId = restoredId
         }
-        screen = Screen.GAMES
+        screen = if (openedFromAuthCallback) Screen.CREATE_ACCOUNT else Screen.GAMES
+        if (openedFromAuthCallback) {
+            guest = true
+            guestEmailSubmitted = true
+            notice = "Email confirmation returned to BoardMaster. Set a password to finish securing this guest account."
+        }
         updateAvailable = AppUpdateManager.checkForUpdate() is UpdateCheckResult.Available
+    }
+
+    LaunchedEffect(authCallbackVersion) {
+        if (authCallbackVersion > 0) {
+            guest = true
+            guestEmailSubmitted = true
+            screen = Screen.CREATE_ACCOUNT
+            notice = "Email confirmation returned to BoardMaster. Set a password to finish securing this guest account."
+        }
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
