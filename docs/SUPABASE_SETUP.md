@@ -59,12 +59,10 @@ The last four migrations are committed in `supabase/migrations` and applied to t
 
 ## Security review status
 
-- RLS is enabled on all ten application tables.
-- Restrictive permanent-account policies are present on all ten tables.
-- All ten tables have RLS enabled. Anonymous (`anon`) table privileges have been revoked. Authenticated clients have SELECT only by default; INSERT/UPDATE are granted only to profiles, friendships, tournaments, tournament participants and lesson progress where matching RLS policies exist. Authenticated DELETE, TRUNCATE, REFERENCES and TRIGGER privileges are not granted. Game sessions, moves, ratings and awarded achievements remain server-managed.
+- RLS is enabled on all ten application tables, with restrictive permanent-account policies present on each. Anonymous (`anon`) table privileges have been revoked. Authenticated clients have SELECT only by default; INSERT/UPDATE are granted only to profiles, friendships, tournaments, tournament participants and lesson progress where matching RLS policies exist. Authenticated DELETE, TRUNCATE, REFERENCES and TRIGGER privileges are not granted. Game sessions, moves, ratings and awarded achievements remain server-managed.
 - A transaction-only RLS probe using the existing anonymous Auth user ID confirmed the temporary profile row was hidden when `is_anonymous=true` and visible when the same test identity was marked permanent; the transaction was rolled back. This simulates JWT claims at the database layer and is not a substitute for end-to-end tests through the Android client and Supabase Data API.
 - Supabase's security linter still reports anonymous-access warnings because its check flags permissive policies targeting `authenticated` while anonymous sign-ins are enabled. The separate restrictive JWT policies are in place, and the database-level probe passed; retain the warning as a review item until end-to-end API tests confirm the boundary.
-- Leaked Password Protection is still reported as disabled. Supabase's current documentation says this feature is available on the Pro plan and above; it cannot be enabled on the current Free plan without upgrading. Do not upgrade or incur charges for this project. Revisit only if the project later moves to an eligible plan.
+- Leaked Password Protection is still reported as disabled. Supabase's current documentation says this feature is available on the Pro plan and above; if this project is on the Free plan, it cannot be enabled without upgrading. Do not upgrade or incur charges for this project. Revisit only if the project later moves to an eligible plan.
 
 ## Not implemented yet
 
