@@ -4,8 +4,8 @@ BoardMaster is a native Android strategy-game application. It is being developed
 
 ## Product scope
 - Chess and Checkers/Draughts only. Go is not part of BoardMaster.
-- Guest-first access: users see the game selection screen first; account creation or sign-in is offered when they choose a game or request account-based features.
-- Offline local play and locally stored game progress.
+- Guest-first access: users see the game selection screen first; account creation or sign-in is offered when they request account-based features.
+- Offline local play and locally stored guest progress.
 - Separate game rules, move validation, AI and settings for Chess and each supported Draughts variant.
 - Planned account features: profiles, cloud sync, online casual/ranked play, matchmaking, friends, private rooms, tournaments, ratings and leaderboards.
 - Planned learning and analysis tools for both games.
@@ -24,7 +24,8 @@ This is an early playable foundation, not a finished release. The engines still 
 - Android-native Kotlin and Jetpack Compose.
 - Keep Chess and Draughts rules, AI, local persistence, UI and backend integration separated.
 - Local play must remain available without an account or internet connection.
-- Supabase/PostgreSQL is intended for account and online services. Online moves, match results and ratings must be validated by trusted server-side code.
+- Supabase/PostgreSQL is intended for permanent-account and online services. Guests keep their game data locally.
+- Online moves, match results and ratings must be validated by trusted server-side code.
 - Never place a Supabase service-role or secret key in the Android application.
 
 ## Build and testing
@@ -37,4 +38,4 @@ See:
 - docs/SUPABASE_SETUP.md
 
 ## Backend connection status
-The repository contains an earlier BoardMaster Supabase project reference. The currently connected Supabase account does not list that project, so its availability and ownership must be verified before changing hosted database settings. Never use the Quran app's Supabase project for BoardMaster.
+The BoardMaster Supabase project `pfpsbuzwddiihwegoypj` is accessible through the connected Supabase account. Its hosted schema and security policies have been inspected and the current Chess/Draughts-only and permanent-account restrictions have been applied. See `docs/SUPABASE_SETUP.md` for the applied migration history and remaining security work. The separate Qur'an project must never be used for BoardMaster.
