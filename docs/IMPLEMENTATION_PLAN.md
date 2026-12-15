@@ -37,7 +37,8 @@ BoardMaster is limited to Chess and Checkers/Draughts. Go is out of scope. This 
 
 ## Phase 4 — Accounts and online play
 - [x] Supabase Auth integration foundation
-- [ ] Verify the existing BoardMaster Supabase project is accessible to the connected account
+- [x] Verify the existing BoardMaster Supabase project is accessible to the connected account
+- [ ] Correct and test guest-to-permanent identity linking, including email verification
 - [ ] Profile creation and guest-to-account conversion UX
 - [ ] Secure profile and cloud progress sync
 - [ ] Authoritative online match service and realtime state
