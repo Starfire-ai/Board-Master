@@ -5,6 +5,7 @@ import com.boardmaster.app.draughts.DraughtsGameScreen
 import com.boardmaster.app.settings.SettingsScreen
 import com.boardmaster.app.settings.AppUpdateManager
 import com.boardmaster.app.settings.UpdateCheckResult
+import io.github.jan.supabase.auth.handleDeeplinks
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
