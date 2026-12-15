@@ -36,8 +36,8 @@ Verify these settings in the Supabase Dashboard for this project:
 
 1. Under **Authentication → Sign In / Providers**, enable **Allow anonymous sign-ins** only if the Android guest-to-account conversion flow continues to rely on Supabase anonymous Auth.
 2. Enable **Manual identity linking**. Supabase requires this setting to convert an anonymous user by attaching an email identity.
-3. Keep email/password sign-in enabled. Guest conversion is a two-step process: the app submits the guest's email with `updateUser`, the user confirms the email, and the app then sets a password with a second `updateUser` call. The Auth user ID must remain unchanged.
-4. Under **Authentication → URL Configuration**, set the Site URL to `boardmaster://auth-callback` and add `boardmaster://auth-callback` to the allowed Redirect URLs. The Android app handles this deep link using the Supabase Kotlin Auth module.
+3. Keep email/password sign-in enabled. Guest conversion is a two-step process: the app submits the guest's email with `updateUser`, the user confirms the email, and the app then sets a password with a second `updateUser` call. The app refreshes the Auth session afterwards so the JWT carries the updated non-anonymous claim. The Auth user ID must remain unchanged.
+4. Under **Authentication → URL Configuration**, add `boardmaster://auth-callback` to the allowed Redirect URLs. Keep the Site URL set to the appropriate website/default destination; the Android Supabase Kotlin Auth client uses the configured app deep link for its email-confirmation callback.
 5. Under **Project Settings → API → Exposed schemas**, confirm `public` is exposed.
 6. Enable **Leaked Password Protection** under Authentication password/security settings. This setting is not changed by the SQL migrations and remains a dashboard action.
 7. Never add the `service_role` / secret key to Android, GitHub public files, or client-side configuration.
