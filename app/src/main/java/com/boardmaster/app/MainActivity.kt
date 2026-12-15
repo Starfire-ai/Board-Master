@@ -177,8 +177,12 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
                 Screen.CREATE_ACCOUNT, Screen.SIGN_IN -> {
                     Text(
-                        if (screen == Screen.CREATE_ACCOUNT)
-                            "Use an email address and a password. If you started as a guest, BoardMaster upgrades that same account identity."
+                        if (screen == Screen.CREATE_ACCOUNT && guest && !guestEmailSubmitted)
+                            "Keep this guest identity. Submit your email first, open the confirmation link, then return here to set a password."
+                        else if (screen == Screen.CREATE_ACCOUNT && guest)
+                            "After confirming your email, set a password. Your existing guest identity is retained."
+                        else if (screen == Screen.CREATE_ACCOUNT)
+                            "Create a BoardMaster account with your email address and password."
                         else "Sign in to continue with your existing BoardMaster account.",
                         color = Muted, fontSize = 13.sp
                     )
@@ -188,21 +192,50 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         colors = fieldColors()
                     )
-                    OutlinedTextField(
-                        value = password, onValueChange = { password = it },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("Password") },
-                        singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        colors = fieldColors()
-                    )
-                    PrimaryAction(if (screen == Screen.CREATE_ACCOUNT) "Create Account" else "Sign In", busy) {
-                        if (email.isBlank() || password.length < 6) {
-                            notice = "Enter a valid email and a password of at least 6 characters."
+                    if (screen == Screen.SIGN_IN || !guest || guestEmailSubmitted) {
+                        OutlinedTextField(
+                            value = password, onValueChange = { password = it },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("Password") },
+                            singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            colors = fieldColors()
+                        )
+                    }
+                    val actionLabel = when {
+                        screen == Screen.SIGN_IN -> "Sign In"
+                        guest && !guestEmailSubmitted -> "Send Verification Email"
+                        guest -> "Set Password"
+                        else -> "Create Account"
+                    }
+                    PrimaryAction(actionLabel, busy) {
+                        val needsEmail = screen == Screen.CREATE_ACCOUNT && guest && !guestEmailSubmitted
+                        if (email.isBlank() || (!needsEmail && password.length < 6)) {
+                            notice = if (needsEmail) "Enter your email address."
+                                else "Enter a valid email and a password of at least 6 characters."
                         } else {
                             scope.launch {
                                 busy = true
                                 notice = null
-                                if (screen == Screen.CREATE_ACCOUNT) {
+                                if (screen == Screen.CREATE_ACCOUNT && guest && !guestEmailSubmitted) {
+                                    runCatching { authRepository.requestGuestAccountEmail(email) }
+                                        .onSuccess { linkedId ->
+                                            userId = linkedId
+                                            guestEmailSubmitted = true
+                                            notice = "Verification email sent. Open its confirmation link, then return to BoardMaster and set your password."
+                                        }
+                                        .onFailure { notice = friendlyError(it) }
+                                } else if (screen == Screen.CREATE_ACCOUNT && guest) {
+                                    runCatching { authRepository.setGuestAccountPassword(password) }
+                                        .onSuccess {
+                                            userId = it
+                                            guest = false
+                                            guestEmailSubmitted = false
+                                            password = ""
+                                            notice = "Account secured. Your guest identity has been retained."
+                                            screen = Screen.GAMES
+                                        }
+                                        .onFailure { notice = friendlyError(it) }
+                                } else if (screen == Screen.CREATE_ACCOUNT) {
                                     runCatching { authRepository.createAccount(email, password) }
                                         .onSuccess { result ->
                                             userId = result.userId ?: userId
