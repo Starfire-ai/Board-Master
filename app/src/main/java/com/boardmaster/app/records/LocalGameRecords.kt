@@ -13,7 +13,8 @@ data class LocalGameRecord(
     val mode: String,
     val moves: List<String> = emptyList(),
     val playerSide: String? = null,
-    val playerOutcome: String? = null
+    val playerOutcome: String? = null,
+    val snapshots: List<String> = emptyList()
 )
 
 object LocalGameRecords {
@@ -42,7 +43,8 @@ object LocalGameRecords {
         moveCount: Int,
         mode: String,
         moves: List<String> = emptyList(),
-        playerSide: String? = null
+        playerSide: String? = null,
+        snapshots: List<String> = emptyList()
     ) {
         val settings = context.getSharedPreferences("boardmaster_settings", Context.MODE_PRIVATE)
         if (!settings.getBoolean("save_local_history", true)) return
@@ -57,7 +59,7 @@ object LocalGameRecords {
         val entry = LocalGameRecord(
             System.currentTimeMillis(), clean(game), clean(variant), clean(result),
             clean(finish), moveCount.coerceAtLeast(0), clean(mode), moves.map(::clean),
-            playerSide?.let(::clean), playerOutcome
+            playerSide?.let(::clean), playerOutcome, snapshots.map(::clean)
         )
         val updated = (listOf(entry) + all(context)).take(200)
         prefs.edit().putString(KEY, updated.joinToString("\n", transform = ::encode)).apply()
@@ -69,7 +71,7 @@ object LocalGameRecords {
         listOf(
             record.timestamp, record.game, record.variant, record.result, record.finish,
             record.moveCount, record.mode, encodeMoves(record.moves),
-            record.playerSide ?: "-", record.playerOutcome ?: "-"
+            record.playerSide ?: "-", record.playerOutcome ?: "-", encodeMoves(record.snapshots)
         ).joinToString("|")
 
     private fun encodeMoves(moves: List<String>): String =
@@ -84,12 +86,13 @@ object LocalGameRecords {
 
     private fun decode(line: String): LocalGameRecord? = runCatching {
         val p = line.split('|')
-        require(p.size == 7 || p.size == 8 || p.size == 10)
+        require(p.size == 7 || p.size == 8 || p.size == 10 || p.size == 11)
         LocalGameRecord(
             p[0].toLong(), p[1], p[2], p[3], p[4], p[5].toInt(), p[6],
             if (p.size >= 8) decodeMoves(p[7]) else emptyList(),
             if (p.size == 10 && p[8] != "-") p[8] else null,
-            if (p.size == 10 && p[9] != "-") p[9] else null
+            if (p.size >= 10 && p[9] != "-") p[9] else null,
+            if (p.size == 11) decodeMoves(p[10]) else emptyList()
         )
     }.getOrNull()
 }
