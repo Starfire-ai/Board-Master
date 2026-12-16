@@ -453,8 +453,10 @@ private fun BottomNavigationBar(screen: Screen, onNavigate: (Screen) -> Unit) {
 @Composable
 private fun StatisticsScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val records = remember(context) { LocalGameRecords.all(context) }
     var filter by remember { mutableStateOf("All") }
+    var showClearConfirm by remember { mutableStateOf(false) }
+    var refresh by remember { mutableStateOf(0) }
+    val records = remember(context, refresh) { LocalGameRecords.all(context) }
     val visible = records.filter { filter == "All" || it.game == filter }
     val chessCount = records.count { it.game == "Chess" }
     val checkersCount = records.count { it.game == "Checkers" }
@@ -490,7 +492,17 @@ private fun StatisticsScreen() {
                 )
             }
         }
+        TextButton(onClick = { showClearConfirm = true }, enabled = records.isNotEmpty()) { Text("Clear local game history", color = Color(0xFFE3A17B)) }
         Text("Results are stored locally. White/Black counts describe the board result, not a player win/loss record. Online ratings and cross-device history are not yet connected.", color = Muted, fontSize = 12.sp)
+        if (showClearConfirm) {
+            AlertDialog(
+                onDismissRequest = { showClearConfirm = false },
+                title = { Text("Clear completed-game history?") },
+                text = { Text("This permanently removes the saved local results from this device. It does not delete saved in-progress positions.") },
+                confirmButton = { TextButton(onClick = { LocalGameRecords.clear(context); refresh++; showClearConfirm = false }) { Text("Clear history") } },
+                dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") } }
+            )
+        }
     }
 }
 
