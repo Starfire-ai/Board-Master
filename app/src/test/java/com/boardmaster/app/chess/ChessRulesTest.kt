@@ -29,6 +29,21 @@ class ChessRulesTest {
         assertTrue(position.legalMoves().any { it.toUci() == "e5d6" && it.isEnPassant })
     }
 
+    @Test fun pinnedPieceCannotExposeItsKing() {
+        val position = ChessPosition.fromFen("k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1")
+        assertFalse(position.legalMoves().any { it.toUci() == "e2f2" })
+    }
+
+    @Test fun kingCannotCastleThroughAnAttackedSquare() {
+        val position = ChessPosition.fromFen("k4r2/8/8/8/8/8/8/4K2R w K - 0 1")
+        assertFalse(position.legalMoves().any { it.toUci() == "e1g1" })
+    }
+
+    @Test fun enPassantIsRejectedWhenItOpensARookAttackOnItsKing() {
+        val position = ChessPosition.fromFen("k7/8/8/r4Ppk/8/8/8/8 w - g6 0 1")
+        assertFalse(position.legalMoves().any { it.toUci() == "f5g6" && it.isEnPassant })
+    }
+
     @Test fun promotionOffersAllFourPieces() {
         val position = ChessPosition.fromFen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
         val promotions = position.legalMoves().filter { it.from == parseSquare("a7") }
