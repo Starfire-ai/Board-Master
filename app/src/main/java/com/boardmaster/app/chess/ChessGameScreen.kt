@@ -96,7 +96,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     }
     var selected by remember { mutableStateOf<Int?>(null) }
     var promotionMove by remember { mutableStateOf<ChessMove?>(null) }
-    var boardFlipped by remember { mutableStateOf(!prefs.getBoolean("human_white", true)) }
+    var boardFlipped by remember { mutableStateOf(prefs.getBoolean("vs_ai", false) && !prefs.getBoolean("human_white", true)) }
     var drawClaimed by remember { mutableStateOf(false) }
     var drawOfferBy by remember { mutableStateOf<Boolean?>(null) }
     var agreedDraw by remember { mutableStateOf(false) }
