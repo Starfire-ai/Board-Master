@@ -126,6 +126,10 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val gameOver = checkmate || automaticDraw || drawClaimed || agreedDraw || resignedBy != null || flaggedOut != null
 
     fun saveGame() {
+        if (!settingsPrefs.getBoolean("save_local_history", true)) {
+            prefs.edit().remove("positions").remove("moves").apply()
+            return
+        }
         prefs.edit()
             .putString("positions", positions.joinToString("\n") { it.toFen() })
             .putString("moves", moves.joinToString("\n"))
