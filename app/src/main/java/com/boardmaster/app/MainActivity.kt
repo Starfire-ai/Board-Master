@@ -460,7 +460,7 @@ private fun StatisticsScreen() {
     var selectedRecord by remember { mutableStateOf<LocalGameRecord?>(null) }
     var replayIndex by remember { mutableIntStateOf(0) }
     var refresh by remember { mutableStateOf(0) }
-    val records = remember(context, refresh) { LocalGameRecords.all(context) }
+    val records = LocalGameRecords.all(context)
     val visible = records.filter { filter == "All" || it.game == filter }
     val chessCount = records.count { it.game == "Chess" }
     val checkersCount = records.count { it.game == "Checkers" }
@@ -608,7 +608,7 @@ private fun ReplayBoard(record: LocalGameRecord, frameIndex: Int) {
 @Composable
 private fun AwardsScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val records = remember(context) { LocalGameRecords.all(context) }
+    val records = LocalGameRecords.all(context)
     var filter by remember { mutableStateOf("All") }
     val chess = records.filter { it.game == "Chess" }
     val checkers = records.filter { it.game == "Checkers" }
