@@ -114,7 +114,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var playAgainstAi by remember { mutableStateOf(prefs.getBoolean("vs_ai", false)) }
     var aiDifficulty by remember { mutableStateOf(prefs.getInt("ai_level", 3).coerceIn(1, 8)) }
     var aiThinking by remember { mutableStateOf(false) }
-    var resultRecorded by remember { mutableStateOf(false) }
+    var resultRecorded by remember(prefs) { mutableStateOf(prefs.getBoolean("completed_recorded", false)) }
 
     val legal = position.legalMoves()
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -155,6 +155,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 if (playAgainstAi) "AI" else "Local"
             )
             resultRecorded = true
+            prefs.edit().putBoolean("completed_recorded", true).apply()
         }
     }
 
@@ -178,6 +179,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
         drawOfferBy = null; agreedDraw = false; resignedBy = null; flaggedOut = null
         aiThinking = false
         resultRecorded = false
+        prefs.edit().putBoolean("completed_recorded", false).apply()
         whiteSeconds = selectedClock?.seconds ?: 0
         blackSeconds = selectedClock?.seconds ?: 0
         clockStarted = selectedClock != null
