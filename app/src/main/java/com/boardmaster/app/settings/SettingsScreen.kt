@@ -34,11 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-private val SettingsBackground = Color(0xFF101713)
-private val SettingsPanel = Color(0xFF1B2821)
-private val SettingsText = Color(0xFFF1EBDD)
-private val SettingsMuted = Color(0xFF9EAA9F)
-private val SettingsBrass = Color(0xFFC5A66A)
+private val SettingsBackground = Color(0xFF080D1C)
+private val SettingsPanel = Color(0xFF111A2E)
+private val SettingsText = Color(0xFFF5F7FC)
+private val SettingsMuted = Color(0xFFAAB6CC)
+private val SettingsBrass = Color(0xFFD9A62E)
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
@@ -111,7 +111,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             }) { Text("Install update", color = SettingsBrass) }
         }
         Text("Board appearance", color = SettingsBrass, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Choose a board palette. The selection is used across Chess, Draughts and Go.", color = SettingsMuted, fontSize = 12.sp)
+        Text("Choose a board palette. The selection is used across Chess and Checkers.", color = SettingsMuted, fontSize = 12.sp)
         BoardPalettes.all.forEach { palette ->
             Card(
                 modifier = Modifier.fillMaxWidth().clickable {
