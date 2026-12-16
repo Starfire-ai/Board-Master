@@ -215,8 +215,10 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             for (row in 0 until position.size) {
                 Row(modifier = Modifier.weight(1f)) {
                     for (col in 0 until position.size) {
-                        val square = row * position.size + col
-                        val playable = (row + col) % 2 == rules.darkSquareParity
+                        val boardRow = if (vsAi && humanSide == DraughtsSide.BLACK) position.size - 1 - row else row
+                        val boardCol = if (vsAi && humanSide == DraughtsSide.BLACK) position.size - 1 - col else col
+                        val square = boardRow * position.size + boardCol
+                        val playable = (boardRow + boardCol) % 2 == rules.darkSquareParity
                         val piece = position.board[square]
                         val isSelected = selected == square
                         val isTarget = showLegalHints && selectedMoves.any { it.destination == square }
