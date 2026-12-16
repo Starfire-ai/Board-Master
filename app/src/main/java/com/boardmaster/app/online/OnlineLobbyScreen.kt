@@ -15,6 +15,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import com.boardmaster.app.BoardMasterSupabase
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.currentSessionOrNull
 import org.json.JSONObject
 
 private val OnlineInk = Color(0xFF080D1C)
@@ -49,6 +54,8 @@ fun OnlineLobbyScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val currentUserId = BoardMasterSupabase.client.auth.currentSessionOrNull()?.user?.id.orEmpty()
+    var inviteInput by remember { mutableStateOf("") }
     var gameType by remember { mutableStateOf("chess") }
     var variant by remember { mutableStateOf("standard") }
     var visibility by remember { mutableStateOf("public") }
@@ -71,6 +78,7 @@ fun OnlineLobbyScreen(
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        TextButton(onClick = onBack) { Text("‹  BACK", color = OnlineBrass, fontWeight = FontWeight.Bold) }
         Text("ONLINE PLAY", color = OnlineBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Text("Play a live match against another BoardMaster account.", color = OnlineMuted, fontSize = 12.sp)
         if (guest) {
@@ -150,6 +158,37 @@ fun OnlineLobbyScreen(
                 }
             }
 
+            Card(colors = CardDefaults.cardColors(containerColor = OnlinePanel), shape = RoundedCornerShape(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("JOIN WITH INVITE CODE", color = OnlineBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = inviteInput,
+                        onValueChange = { inviteInput = it.trim() },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Private match ID") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = OnlinePaper, unfocusedTextColor = OnlinePaper,
+                            focusedBorderColor = OnlineBrass, unfocusedBorderColor = OnlineMuted,
+                            focusedLabelColor = OnlineBrass, unfocusedLabelColor = OnlineMuted
+                        )
+                    )
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                runCatching { OnlineGameApi.call(context, "join", mapOf("session_id" to inviteInput.trim())) }
+                                    .onSuccess { onOpenGame(inviteInput.trim()) }
+                                    .onFailure { notice = it.message ?: "Could not join this private match." }
+                                busy = false
+                            }
+                        },
+                        enabled = !busy && inviteInput.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = OnlineBlue)
+                    ) { Text("Join private match", color = Color.White) }
+                }
+            }
+
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("PUBLIC LOBBY", color = OnlineBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
@@ -181,14 +220,20 @@ fun OnlineLobbyScreen(
                                 Text("Match ${id.take(8).uppercase()}", color = OnlineBrass, fontSize = 10.sp)
                             }
                             TextButton(onClick = {
-                                scope.launch {
-                                    busy = true
-                                    runCatching { OnlineGameApi.call(context, "join", mapOf("session_id" to id)) }
-                                        .onSuccess { onOpenGame(id) }
-                                        .onFailure { notice = it.message ?: "Could not join the match."; refreshLobby() }
-                                    busy = false
+                                if (session.optString("created_by") == currentUserId) {
+                                    onOpenGame(id)
+                                } else {
+                                    scope.launch {
+                                        busy = true
+                                        runCatching { OnlineGameApi.call(context, "join", mapOf("session_id" to id)) }
+                                            .onSuccess { onOpenGame(id) }
+                                            .onFailure { notice = it.message ?: "Could not join the match."; refreshLobby() }
+                                        busy = false
+                                    }
                                 }
-                            }, enabled = !busy) { Text("Join", color = OnlineBrass, fontWeight = FontWeight.Bold) }
+                            }, enabled = !busy) {
+                                Text(if (session.optString("created_by") == currentUserId) "Open" else "Join", color = OnlineBrass, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
