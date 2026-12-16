@@ -117,7 +117,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             }
             LocalGameRecords.record(
                 context, "Checkers", rules.id, result, finish, moves.size,
-                if (vsAi) "AI" else "Local"
+                if (vsAi) "AI" else "Local", moves.toList()
             )
             resultRecorded = true
             prefs.edit().putBoolean("completed_recorded", true).apply()
