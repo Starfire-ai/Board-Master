@@ -36,6 +36,7 @@ class MainActivitySmokeTest {
     fun guestOnlineScreenRequiresAccount() {
         composeRule.onNodeWithText("CHESS").performClick()
         composeRule.onNodeWithText("Play as Guest").performClick()
+        composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Online").performClick()
         composeRule.onNodeWithText("Sign in required").assertExists()
     }
@@ -44,7 +45,7 @@ class MainActivitySmokeTest {
     fun learningQuizGivesImmediateFeedback() {
         composeRule.onNodeWithText("CHESS").performClick()
         composeRule.onNodeWithText("Play as Guest").performClick()
-        composeRule.onNodeWithText("Home").performClick()
+        composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Learning Centre").performClick()
         composeRule.onNodeWithText("Which piece moves in an L-shape?").assertExists()
         composeRule.onNodeWithText("Knight").performClick()
@@ -56,6 +57,7 @@ class MainActivitySmokeTest {
     fun settingsExposeWorkingPreferenceGroups() {
         composeRule.onNodeWithText("CHESS").performClick()
         composeRule.onNodeWithText("Play as Guest").performClick()
+        composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("High-contrast board").assertExists()
         composeRule.onNodeWithText("Game sounds").assertExists()
