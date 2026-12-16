@@ -1,5 +1,6 @@
 package com.boardmaster.app.chess
 
+import com.boardmaster.app.GameFeedback
 import com.boardmaster.app.settings.loadBoardPalette
 import com.boardmaster.app.records.LocalGameRecords
 
@@ -202,6 +203,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             clockStarted = true
         }
         position = position.play(move)
+        GameFeedback.onMove(context)
         if (drawOfferBy != null && drawOfferBy != moverWhite) drawOfferBy = null
         positions.add(position)
         moves.add(notation)
@@ -286,8 +288,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayerStrip("BLACK", !position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(blackSeconds) })
-            PlayerStrip("WHITE", position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(whiteSeconds) })
+            PlayerStrip(if (playAgainstAi && humanPlaysWhite) "BOARDMASTER" else "BLACK", !position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(blackSeconds) })
+            PlayerStrip(if (playAgainstAi && !humanPlaysWhite) "BOARDMASTER" else "WHITE", position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(whiteSeconds) })
         }
         Column(
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
@@ -329,9 +331,9 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         ) {
                             if (piece != '.') {
                                 Text(
-                                    PieceGlyphs[piece] ?: piece.toString(),
+                                    if (pieceStyle == "Letter") piece.uppercaseChar().toString() else PieceGlyphs[piece] ?: piece.toString(),
                                     color = if (piece.isUpperCase()) Color(0xFFFAF7EF) else Color(0xFF172019),
-                                    fontSize = 33.sp
+                                    fontSize = if (largeControls) 38.sp else 33.sp
                                 )
                             } else if (isTarget) {
                                 Box(Modifier.padding(18.dp).fillMaxSize()
@@ -351,7 +353,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF080D1C))) {
+            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f).height(if (largeControls) 58.dp else 48.dp), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF080D1C))) {
                 Text("New game")
             }
             OutlinedAction("Undo", enabled = positions.size > 1 && selectedClock == null) {
@@ -398,7 +400,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 }
                 else -> OutlinedAction("Withdraw draw offer", enabled = true) { drawOfferBy = null }
             }
-            OutlinedAction("Resign", enabled = true) {
+            OutlinedAction("Resign", enabled = !playAgainstAi || position.whiteToMove == humanPlaysWhite) {
                     if (settingsPrefs.getBoolean("confirm_resign", true)) confirmResign = true
                     else resignedBy = position.whiteToMove
                 }
