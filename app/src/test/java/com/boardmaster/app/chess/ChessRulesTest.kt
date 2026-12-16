@@ -40,7 +40,7 @@ class ChessRulesTest {
     }
 
     @Test fun enPassantIsRejectedWhenItOpensARookAttackOnItsKing() {
-        val position = ChessPosition.fromFen("k7/8/8/r4Ppk/8/8/8/8 w - g6 0 1")
+        val position = ChessPosition.fromFen("k7/8/8/r4PpK/8/8/8/8 w - g6 0 1")
         assertFalse(position.legalMoves().any { it.toUci() == "f5g6" && it.isEnPassant })
     }
 
