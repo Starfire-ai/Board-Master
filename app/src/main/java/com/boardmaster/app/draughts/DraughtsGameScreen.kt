@@ -51,6 +51,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val palette = remember(context) { loadBoardPalette(context, "checkers") }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
+    val settingsPrefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
     var rules by remember { mutableStateOf(loadDraughtsRules(prefs.getString("rules", "english"))) }
     val restored = remember(prefs) { loadDraughtsHistory(prefs, rules) }
     val history = remember { mutableStateListOf<DraughtsPosition>().apply { addAll(restored) } }
@@ -241,7 +242,10 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            TextButton(onClick = { confirmResign = true }, enabled = !aiThinking && (!vsAi || position.sideToMove == humanSide)) { Text("Resign", color = DraughtsPaper) }
+            TextButton(onClick = {
+                if (settingsPrefs.getBoolean("confirm_resign", true)) confirmResign = true
+                else resignedBy = position.sideToMove
+            }, enabled = !aiThinking && (!vsAi || position.sideToMove == humanSide)) { Text("Resign", color = DraughtsPaper) }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
