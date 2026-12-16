@@ -49,7 +49,7 @@ private val DraughtsBrass = Color(0xFFD9A62E)
 @Composable
 fun DraughtsGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val palette = remember(context) { loadBoardPalette(context) }
+    val palette = remember(context) { loadBoardPalette(context, "checkers") }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
     var rules by remember { mutableStateOf(loadDraughtsRules(prefs.getString("rules", "english"))) }
     val restored = remember(prefs) { loadDraughtsHistory(prefs, rules) }
