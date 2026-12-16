@@ -34,8 +34,13 @@ object BoardPalettes {
     fun from(id: String?): BoardPalette = all.firstOrNull { it.id == id } ?: CLASSIC
 }
 
-fun loadBoardPalette(context: Context): BoardPalette {
-    val id = context.getSharedPreferences("boardmaster_settings", Context.MODE_PRIVATE)
-        .getString("board_theme", "classic")
+fun loadBoardPalette(context: Context, game: String? = null): BoardPalette {
+    val prefs = context.getSharedPreferences("boardmaster_settings", Context.MODE_PRIVATE)
+    val key = when (game?.lowercase()) {
+        "chess" -> "chess_board_theme"
+        "checkers", "draughts" -> "checkers_board_theme"
+        else -> "board_theme"
+    }
+    val id = prefs.getString(key, prefs.getString("board_theme", "classic"))
     return BoardPalettes.from(id)
 }
