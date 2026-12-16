@@ -106,19 +106,21 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        SettingsSection("PIECE APPEARANCE", "Choose how pieces are presented") {
-            PreferenceChoice(prefs, "piece_style", "Classic", listOf("Classic", "Tournament"))
-            PreferenceToggle(prefs, "piece_shadow", "Piece shadows", "Add subtle depth to the pieces.", true)
+        SettingsSection("PIECE APPEARANCE", "Piece-set options") {
+            SettingsInfo("Current set", "Standard Unicode pieces")
+            Text("Alternative piece artwork and piece shadows are not connected yet. This screen will not save inactive choices.", color = SettingsMuted, fontSize = 11.sp)
         }
 
         SettingsSection("SOUND", "Audio and tactile feedback") {
-            PreferenceToggle(prefs, "sound_enabled", "Game sounds", "Enable move and game-result sounds.", true)
-            PreferenceToggle(prefs, "haptics_enabled", "Haptic feedback", "Vibrate lightly for board interactions.", true)
+            SettingsInfo("Game sounds", "Not yet implemented")
+            SettingsInfo("Haptic feedback", "Not yet implemented")
+            Text("No sound or vibration preference is shown as active until the game screens support it.", color = SettingsMuted, fontSize = 11.sp)
         }
 
-        SettingsSection("NOTIFICATIONS", "Choose which reminders BoardMaster may show") {
-            PreferenceToggle(prefs, "notifications_enabled", "Game notifications", "Allow notifications for supported online game activity.", true)
-            PreferenceToggle(prefs, "friend_notifications", "Friend activity", "Notify when friends invite you or become available.", true)
+        SettingsSection("NOTIFICATIONS", "Online activity reminders") {
+            SettingsInfo("Game notifications", "Not yet implemented")
+            SettingsInfo("Friend activity", "Not yet implemented")
+            Text("BoardMaster does not currently send background game or friend notifications.", color = SettingsMuted, fontSize = 11.sp)
         }
 
         SettingsSection("LANGUAGE", "App display language") {
@@ -128,14 +130,14 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         SettingsSection("PRIVACY", "Control local data and optional activity") {
             PreferenceToggle(prefs, "save_local_history", "Save game history", "Keep completed local games on this device.", true)
-            PreferenceToggle(prefs, "share_diagnostic_data", "Share diagnostics", "Allow optional diagnostic reports when online features are used.", false)
+            SettingsInfo("Diagnostics", "No diagnostic data is currently shared.")
             SettingsInfo("Guest privacy", "Guest play does not require an online account. Online services require sign-in.")
         }
 
-        SettingsSection("ACCESSIBILITY", "Make the board easier to use") {
-            PreferenceToggle(prefs, "high_contrast", "High contrast", "Increase contrast in supported interface elements.", false)
-            PreferenceToggle(prefs, "reduced_motion", "Reduce motion", "Reduce non-essential interface animations.", false)
-            PreferenceToggle(prefs, "larger_touch_targets", "Larger touch targets", "Use larger controls where supported.", false)
+        SettingsSection("ACCESSIBILITY", "Accessibility support") {
+            SettingsInfo("Board coordinates", "Available for Chess")
+            SettingsInfo("Legal move hints", "Available for both games")
+            SettingsInfo("High contrast, reduced motion and larger controls", "Not yet implemented")
         }
 
         SettingsSection("ABOUT", "BoardMaster application information") {
