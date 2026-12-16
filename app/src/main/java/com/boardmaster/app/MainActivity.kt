@@ -678,9 +678,36 @@ private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit
     }
 }
 
+private data class LearningQuestion(
+    val prompt: String,
+    val choices: List<String>,
+    val answer: Int,
+    val explanation: String
+)
+
 @Composable
 private fun LearningScreen(onChess: () -> Unit, onCheckers: () -> Unit) {
     var topic by remember { mutableStateOf("Chess") }
+    var questionIndex by remember(topic) { mutableIntStateOf(0) }
+    var selectedAnswer by remember(topic, questionIndex) { mutableIntStateOf(-1) }
+    var submitted by remember(topic, questionIndex) { mutableStateOf(false) }
+    var score by remember(topic) { mutableIntStateOf(0) }
+    val chessQuestions = listOf(
+        LearningQuestion("Which piece moves in an L-shape?", listOf("Bishop", "Knight", "Rook", "Queen"), 1, "The knight moves two squares in one direction and one square perpendicular. It can jump over pieces."),
+        LearningQuestion("What is checkmate?", listOf("A king is captured", "A player has no pawns", "The king is in check with no legal escape", "Both kings are checked"), 2, "The king is never captured. The game ends when the checked side has no legal move that removes the check."),
+        LearningQuestion("When is castling legal?", listOf("Whenever the king has not moved", "When the king and rook have not moved, the path is clear and the king does not castle through check", "Only on the first move", "After the queen is captured"), 1, "Castling also cannot be used while the king is in check. The king and chosen rook must retain castling rights."),
+        LearningQuestion("What happens when a pawn reaches the last rank?", listOf("It must become a queen", "It is removed", "It promotes to a queen, rook, bishop or knight", "It becomes a king"), 2, "Promotion is mandatory, but the player chooses one of the four permitted pieces."),
+        LearningQuestion("Can a move be played if it leaves your own king in check?", listOf("Yes, if it captures a queen", "Yes, only in the endgame", "No", "Only when castling"), 2, "A legal move must leave your own king safe. Pinned pieces therefore have restricted movement.")
+    )
+    val checkersQuestions = listOf(
+        LearningQuestion("Which squares do draughts pieces normally occupy?", listOf("All squares", "Only the playable dark squares", "Only the light squares", "The outer border"), 1, "Draughts pieces move on the dark playable squares. The board size depends on the variant."),
+        LearningQuestion("What is normally required when a capture is available?", listOf("A quiet move is preferred", "The player must capture", "The player may skip every capture", "The game ends"), 1, "The supported English, International and Russian profiles enforce compulsory captures."),
+        LearningQuestion("How does an English-American king move?", listOf("One diagonal square forward or backward", "Any number of diagonal squares", "Like a chess queen", "Only forward"), 0, "English-American kings are short kings: they move one diagonal square in either direction."),
+        LearningQuestion("How does an International king move?", listOf("One square only", "Like a knight", "Any unobstructed distance diagonally", "Only forward"), 2, "International draughts uses flying kings, which may travel multiple empty diagonal squares."),
+        LearningQuestion("What is a multi-capture?", listOf("Capturing two or more opposing pieces in one turn", "Moving two pieces at once", "Promoting twice", "Skipping a turn"), 0, "A capture sequence continues while another legal jump is available, subject to the selected variant's rules.")
+    )
+    val questions = if (topic == "Chess") chessQuestions else checkersQuestions
+    val question = questions[questionIndex]
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("LEARNING CENTRE", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -692,17 +719,56 @@ private fun LearningScreen(onChess: () -> Unit, onCheckers: () -> Unit) {
         }
         if (topic == "Chess") {
             StatPanel("The board", "8 ranks × 8 files", "Chess is played on 64 alternating light and dark squares. White moves first.")
-            StatPanel("The pieces", "King · Queen · Rook · Bishop · Knight · Pawn", "Each piece has its own legal movement. The objective is checkmate: the king is under attack and has no legal escape.")
-            StatPanel("Special moves", "Castling · En passant · Promotion", "These moves have specific conditions. A move is not legal if it leaves your own king in check.")
+            StatPanel("The pieces", "King · Queen · Rook · Bishop · Knight · Pawn", "Each piece has its own movement. The objective is checkmate.")
+            StatPanel("Special moves", "Castling · En passant · Promotion", "Special moves have strict conditions. A move cannot leave your own king in check.")
             PrimaryAction("Practise Chess", false, onChess)
         } else {
-            StatPanel("The board", "Playable dark squares", "Checkers pieces move diagonally on the playable squares. The exact board and movement rules depend on the selected variant.")
-            StatPanel("Captures", "Jump an opposing piece", "Captures are compulsory in several major draughts variants. Multiple captures may be required in one turn.")
-            StatPanel("Kings", "Promoted pieces", "A man reaching the promotion area becomes a king. King movement differs between variants.")
-            StatPanel("Choose a rules profile", "English-American · International · Russian", "Check the selected rules profile before play: board size, king movement and capture rules vary.")
+            StatPanel("The board", "Playable dark squares", "English and Russian draughts use an 8×8 board; International draughts uses a 10×10 board.")
+            StatPanel("Captures", "Captures are compulsory", "A player must take an available capture. International draughts also requires a maximum capture sequence.")
+            StatPanel("Kings", "Short kings and flying kings", "English kings move one diagonal square. International and Russian kings can move multiple squares.")
             PrimaryAction("Practise Checkers", false, onCheckers)
         }
-        Text("These are introductory rule notes. Interactive lessons, puzzles and guided exercises are a later learning feature.", color = Muted, fontSize = 12.sp)
+        Text("QUICK KNOWLEDGE CHECK", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Text("Question ${questionIndex + 1} of ${questions.size} · Score $score", color = Muted, fontSize = 12.sp)
+        Text(question.prompt, color = Paper, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        question.choices.forEachIndexed { index, choice ->
+            val chosen = selectedAnswer == index
+            val correct = submitted && index == question.answer
+            val wrong = submitted && chosen && index != question.answer
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(
+                        when {
+                            correct -> Color(0x332E9B67)
+                            wrong -> Color(0x33C45151)
+                            chosen -> RoyalBlue.copy(alpha = .24f)
+                            else -> Panel
+                        }, RoundedCornerShape(10.dp)
+                    )
+                    .clickable(enabled = !submitted) { selectedAnswer = index }
+                    .padding(13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(listOf("A", "B", "C", "D")[index], color = Brass, fontWeight = FontWeight.Bold)
+                Text(choice, color = Paper, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp))
+            }
+        }
+        if (submitted) {
+            Text(if (selectedAnswer == question.answer) "Correct." else "Not quite. The correct answer is ${question.choices[question.answer]}.", color = if (selectedAnswer == question.answer) Color(0xFF6FD19B) else Color(0xFFE6A36F), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(question.explanation, color = Muted, fontSize = 12.sp)
+            PrimaryAction(if (questionIndex == questions.lastIndex) "Finish quiz" else "Next question", false) {
+                if (questionIndex == questions.lastIndex) {
+                    questionIndex = 0
+                    score = 0
+                } else questionIndex++
+            }
+        } else {
+            PrimaryAction("Check answer", selectedAnswer < 0) {
+                submitted = true
+                if (selectedAnswer == question.answer) score++
+            }
+        }
+        Text("Lessons and quizzes work offline. Practice opens the selected local game.", color = Muted, fontSize = 11.sp)
     }
 }
 @Composable
