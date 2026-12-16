@@ -479,16 +479,33 @@ private fun AwardsScreen() {
     val draughts = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
     val chessMoves = remember(chess) { chess.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
     val checkersMoves = remember(draughts) { draughts.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    var filter by remember { mutableStateOf("All") }
+    val awards = listOf(
+        Triple("Chess · First step", chessMoves >= 1, "Record your first Chess move."),
+        Triple("Chess · Getting started", chessMoves >= 10, "Record 10 Chess moves."),
+        Triple("Chess · Club regular", chessMoves >= 50, "Record 50 Chess moves."),
+        Triple("Chess · Dedicated player", chessMoves >= 100, "Record 100 Chess moves."),
+        Triple("Checkers · First step", checkersMoves >= 1, "Record your first Checkers move."),
+        Triple("Checkers · Getting started", checkersMoves >= 10, "Record 10 Checkers moves."),
+        Triple("Checkers · Club regular", checkersMoves >= 50, "Record 50 Checkers moves."),
+        Triple("Checkers · Dedicated player", checkersMoves >= 100, "Record 100 Checkers moves.")
+    )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("MILESTONES", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-        AchievementTile("First move · Chess", chessMoves >= 1, "Make your first recorded Chess move")
-        AchievementTile("Ten moves · Chess", chessMoves >= 10, "Reach ten saved Chess moves")
-        AchievementTile("First move · Checkers", checkersMoves >= 1, "Make your first recorded Checkers move")
-        AchievementTile("Ten moves · Checkers", checkersMoves >= 10, "Reach ten saved Checkers moves")
-        Text("These are local milestone indicators. The full achievement catalogue and award history remain to be built.", color = Muted, fontSize = 12.sp)
+        Text("ACHIEVEMENTS", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("All", "Chess", "Checkers").forEach { item ->
+                TextButton(onClick = { filter = item }) {
+                    Text(item, color = if (filter == item) Brass else Muted, fontWeight = if (filter == item) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+        Text("${awards.count { it.second }} of ${awards.size} activity milestones unlocked", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        awards.filter { filter == "All" || it.first.startsWith(filter) }.forEach { award ->
+            AchievementTile(award.first, award.second, award.third)
+        }
+        Text("Milestones are calculated from saved move counts on this device. Competitive achievements will be added with completed-game results and online ratings.", color = Muted, fontSize = 12.sp)
     }
 }
-
 @Composable
 private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -526,16 +543,31 @@ private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit
 
 @Composable
 private fun LearningScreen(onChess: () -> Unit, onCheckers: () -> Unit) {
+    var topic by remember { mutableStateOf("Chess") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("LEARN THE GAME", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-        StatPanel("Chess", "Pieces, legal moves and checkmate", "Open a Chess board to practise")
-        PrimaryAction("Practise Chess", false, onChess)
-        StatPanel("Checkers", "Captures, kings and variant rules", "English, International and Russian profiles")
-        PrimaryAction("Practise Checkers", false, onCheckers)
-        Text("Structured lessons, puzzles and guided exercises remain under development.", color = Muted, fontSize = 12.sp)
+        Text("LEARNING CENTRE", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Chess", "Checkers").forEach { item ->
+                TextButton(onClick = { topic = item }) {
+                    Text(item, color = if (topic == item) Brass else Muted, fontWeight = if (topic == item) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+        if (topic == "Chess") {
+            StatPanel("The board", "8 ranks × 8 files", "Chess is played on 64 alternating light and dark squares. White moves first.")
+            StatPanel("The pieces", "King · Queen · Rook · Bishop · Knight · Pawn", "Each piece has its own legal movement. The objective is checkmate: the king is under attack and has no legal escape.")
+            StatPanel("Special moves", "Castling · En passant · Promotion", "These moves have specific conditions. A move is not legal if it leaves your own king in check.")
+            PrimaryAction("Practise Chess", false, onChess)
+        } else {
+            StatPanel("The board", "Playable dark squares", "Checkers pieces move diagonally on the playable squares. The exact board and movement rules depend on the selected variant.")
+            StatPanel("Captures", "Jump an opposing piece", "Captures are compulsory in several major draughts variants. Multiple captures may be required in one turn.")
+            StatPanel("Kings", "Promoted pieces", "A man reaching the promotion area becomes a king. King movement differs between variants.")
+            StatPanel("Choose a rules profile", "English-American · International · Russian", "Check the selected rules profile before play: board size, king movement and capture rules vary.")
+            PrimaryAction("Practise Checkers", false, onCheckers)
+        }
+        Text("These are introductory rule notes. Interactive lessons, puzzles and guided exercises are a later learning feature.", color = Muted, fontSize = 12.sp)
     }
 }
-
 @Composable
 private fun StatPanel(title: String, value: String, detail: String) {
     Column(
