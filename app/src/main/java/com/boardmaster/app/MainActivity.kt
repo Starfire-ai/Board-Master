@@ -131,7 +131,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
             guestEmailSubmitted = true
             notice = "Email confirmation returned to BoardMaster. Set a password to finish securing this guest account."
         }
-        updateAvailable = AppUpdateManager.checkForUpdate() is UpdateCheckResult.Available
+        // Update checks stay manual in Settings so guest play does not require a network request.
     }
 
     LaunchedEffect(authCallbackVersion) {
