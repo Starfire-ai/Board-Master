@@ -7,7 +7,8 @@ import com.boardmaster.app.settings.AppUpdateManager
 import com.boardmaster.app.settings.UpdateCheckResult
 import com.boardmaster.app.records.LocalGameRecord
 import com.boardmaster.app.online.OnlineLobbyScreen
-import com.boardmaster.app.online.OnlineGameScreens
+import com.boardmaster.app.online.OnlineGameScreen
+import com.boardmaster.app.online.OnlineGameApis
 import com.boardmaster.app.records.LocalGameRecord
 import io.github.jan.supabase.auth.handleDeeplinks
 
@@ -657,8 +658,26 @@ private fun AwardsScreen() {
 private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val profilePrefs = remember(context) { context.getSharedPreferences("boardmaster_profile", 0) }
+    val scope = rememberCoroutineScope()
     var displayName by remember(profilePrefs) { mutableStateOf(profilePrefs.getString("display_name", "").orEmpty()) }
     var saved by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var profileNotice by remember { mutableStateOf("") }
+
+    LaunchedEffect(userId, guest) {
+        if (!guest && userId != null) {
+            runCatching { OnlineGameApi.call(context, "profile_get") }
+                .onSuccess { response ->
+                    val cloudName = response.optJSONObject("profile")?.optString("display_name").orEmpty()
+                    if (cloudName.isNotBlank()) {
+                        displayName = cloudName
+                        profilePrefs.edit().putString("display_name", cloudName).apply()
+                    }
+                }
+                .onFailure { profileNotice = "Cloud profile is unavailable. Local profile remains usable." }
+        }
+    }
+
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("♛", color = Brass, fontSize = 58.sp)
         Text(displayName.ifBlank { if (guest) "Guest Player" else "BoardMaster Player" }, color = Paper, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -666,7 +685,7 @@ private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit
         Text(if (userId == null) "No active account" else "Account session active", color = Brass, fontSize = 11.sp)
         OutlinedTextField(
             value = displayName,
-            onValueChange = { displayName = it.take(32); saved = false },
+            onValueChange = { displayName = it.take(32); saved = false; profileNotice = "" },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Display name") },
             singleLine = true,
@@ -677,13 +696,25 @@ private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit
                 cursorColor = Brass
             )
         )
-        PrimaryAction("Save display name", false) {
-            profilePrefs.edit().putString("display_name", displayName.trim()).apply()
-            displayName = displayName.trim()
+        PrimaryAction(if (saving) "Saving…" else "Save display name", saving) {
+            val cleaned = displayName.trim()
+            profilePrefs.edit().putString("display_name", cleaned).apply()
+            displayName = cleaned
             saved = true
+            if (!guest && userId != null) {
+                scope.launch {
+                    saving = true
+                    runCatching { OnlineGameApi.call(context, "profile_save", mapOf("display_name" to cleaned)) }
+                        .onSuccess { profileNotice = "Display name saved on this device and to your BoardMaster account." }
+                        .onFailure { profileNotice = "Saved on this device. Cloud sync failed: ${it.message ?: "connection unavailable"}" }
+                    saving = false
+                }
+            } else {
+                profileNotice = "Display name saved on this device."
+            }
         }
-        if (saved) Text("Display name saved on this device.", color = Brass, fontSize = 11.sp)
-        Text("Cloud profile editing and cross-device sync are part of the online stage.", color = Muted, fontSize = 11.sp)
+        if (saved && profileNotice.isBlank()) Text("Display name saved on this device.", color = Brass, fontSize = 11.sp)
+        if (profileNotice.isNotBlank()) Text(profileNotice, color = if (profileNotice.startsWith("Display name saved")) Brass else Muted, fontSize = 11.sp)
         SecondaryAction("Sign Out", onSignOut)
     }
 }
