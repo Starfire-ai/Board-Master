@@ -76,6 +76,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val settingsPrefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
     val showLegalHints = settingsPrefs.getBoolean("show_legal_hints", true)
     val showCoordinates = settingsPrefs.getBoolean("chess_coordinates", true)
+    val highlightLastMove = settingsPrefs.getBoolean("chess_highlight_last_move", true)
     val restoredPositions = remember(prefs) {
         prefs.getString("positions", null)?.split('\n')
             ?.mapNotNull { fen -> runCatching { ChessPosition.fromFen(fen) }.getOrNull() }
@@ -254,10 +255,13 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         val piece = position.board[square]
                         val isSelected = selected == square
                         val isTarget = showLegalHints && selectedMoves.any { it.to == square }
+                        val previousBoard = positions.getOrNull(positions.lastIndex - 1)?.board
+                        val isLastMoveSquare = highlightLastMove && previousBoard != null && previousBoard[square] != position.board[square]
                         val base = if ((row + col) % 2 == 0) palette.lightSquare else palette.darkSquare
                         val cellColor = when {
                             isSelected -> BoardSelected
                             isTarget -> BoardHint
+                            isLastMoveSquare -> Color(0x66D9A62E).compositeOver(base)
                             else -> base
                         }
                         Box(
