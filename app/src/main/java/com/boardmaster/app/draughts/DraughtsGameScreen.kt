@@ -52,6 +52,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     val palette = remember(context) { loadBoardPalette(context, "checkers") }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
     val settingsPrefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
+    val showLegalHints = settingsPrefs.getBoolean("show_legal_hints", true)
     var rules by remember { mutableStateOf(loadDraughtsRules(prefs.getString("rules", "english"))) }
     val restored = remember(prefs) { loadDraughtsHistory(prefs, rules) }
     val history = remember { mutableStateListOf<DraughtsPosition>().apply { addAll(restored) } }
@@ -172,7 +173,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                         val playable = (row + col) % 2 == rules.darkSquareParity
                         val piece = position.board[square]
                         val isSelected = selected == square
-                        val isTarget = selectedMoves.any { it.destination == square }
+                        val isTarget = showLegalHints && selectedMoves.any { it.destination == square }
                         val colour = when {
                             !playable -> palette.lightSquare
                             isSelected -> DraughtsSelected
