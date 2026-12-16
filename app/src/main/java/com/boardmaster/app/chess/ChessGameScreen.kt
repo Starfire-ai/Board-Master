@@ -261,7 +261,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         val cellColor = when {
                             isSelected -> BoardSelected
                             isTarget -> BoardHint
-                            isLastMoveSquare -> Color(0x66D9A62E).compositeOver(base)
+                            isLastMoveSquare -> Color(0xFFD9A62E)
                             else -> base
                         }
                         Box(
