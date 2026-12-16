@@ -118,9 +118,9 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         SettingsSection("NOTIFICATIONS", "Online activity reminders") {
-            SettingsInfo("Game notifications", "Not yet implemented")
-            SettingsInfo("Friend activity", "Not yet implemented")
-            Text("BoardMaster does not currently send background game or friend notifications.", color = SettingsMuted, fontSize = 11.sp)
+            SettingsInfo("Background push", "Not enabled")
+            SettingsInfo("Live match updates", "Available while an online match is open")
+            Text("BoardMaster does not send background push notifications. Live match state updates arrive while the match screen is open.", color = SettingsMuted, fontSize = 11.sp)
         }
 
         SettingsSection("LANGUAGE", "App display language") {
