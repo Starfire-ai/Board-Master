@@ -152,7 +152,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
             LocalGameRecords.record(
                 context, "Chess", "Standard", result, finish, moves.size,
-                if (playAgainstAi) "AI" else "Local"
+                if (playAgainstAi) "AI" else "Local", moves.toList()
             )
             resultRecorded = true
             prefs.edit().putBoolean("completed_recorded", true).apply()
