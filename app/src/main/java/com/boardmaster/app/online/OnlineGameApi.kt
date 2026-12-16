@@ -3,10 +3,8 @@ package com.boardmaster.app.online
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import com.boardmaster.app.BoardMasterSupabase
+import com.boardmaster.app.BoardMasterAuthRepository
 import com.boardmaster.app.BuildConfig
-import io.github.jan.supabase.gotrue.gotrue
-import io.github.jan.supabase.gotrue.currentSessionOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -17,7 +15,7 @@ import java.net.URL
 object OnlineGameApi {
     suspend fun call(context: Context, action: String, values: Map<String, Any?> = emptyMap()): JSONObject =
         withContext(Dispatchers.IO) {
-            val session = BoardMasterSupabase.client.gotrue.currentSessionOrNull()
+            val token = BoardMasterAuthRepository().currentAccessToken()
                 ?: error("Sign in to use online play.")
             val payload = JSONObject().put("action", action)
             values.forEach { (key, value) -> payload.put(key, value) }
@@ -29,7 +27,7 @@ object OnlineGameApi {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
-                connection.setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+                connection.setRequestProperty("Authorization", "Bearer $token")
                 connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
