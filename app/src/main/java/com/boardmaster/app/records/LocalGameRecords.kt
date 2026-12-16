@@ -90,7 +90,7 @@ object LocalGameRecords {
         LocalGameRecord(
             p[0].toLong(), p[1], p[2], p[3], p[4], p[5].toInt(), p[6],
             if (p.size >= 8) decodeMoves(p[7]) else emptyList(),
-            if (p.size == 10 && p[8] != "-") p[8] else null,
+            if (p.size >= 10 && p[8] != "-") p[8] else null,
             if (p.size >= 10 && p[9] != "-") p[9] else null,
             if (p.size == 11) decodeMoves(p[10]) else emptyList()
         )
