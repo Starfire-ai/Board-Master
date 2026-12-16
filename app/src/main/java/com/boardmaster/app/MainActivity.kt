@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, CHESS, DRAUGHTS, SETTINGS }
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, HOME, CHESS, DRAUGHTS, STATS, AWARDS, PROFILE, LEARNING, SETTINGS }
 
 @Composable
 private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Boolean) {
@@ -141,7 +141,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
             modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (screen != Screen.GAMES) Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("BOARDMASTER", color = Brass, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text(
@@ -149,10 +149,15 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                             Screen.WELCOME -> "The strategy room."
                             Screen.CREATE_ACCOUNT -> "Create your account."
                             Screen.SIGN_IN -> "Welcome back."
-                            Screen.GAMES -> "Choose your game."
+                            Screen.GAMES -> ""
                             Screen.GAME_ENTRY -> "Enter ${selectedGame ?: "your game"}."
+                            Screen.HOME -> "Your strategy room."
                             Screen.CHESS -> "Chess."
-                            Screen.DRAUGHTS -> "Draughts."
+                            Screen.DRAUGHTS -> "Checkers."
+                            Screen.STATS -> "Statistics."
+                            Screen.AWARDS -> "Achievements."
+                            Screen.PROFILE -> "Player profile."
+                            Screen.LEARNING -> "Learning centre."
                             Screen.SETTINGS -> "Settings."
                         },
                         color = Paper, fontSize = 27.sp, fontWeight = FontWeight.SemiBold
@@ -297,15 +302,26 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                     }
                     SecondaryAction("Back to games") { screen = Screen.GAMES; notice = null }
                 }
-                Screen.CHESS -> {
-                    ChessGameScreen(onBack = { screen = Screen.GAMES })
-                }
-                Screen.DRAUGHTS -> {
-                    DraughtsGameScreen(onBack = { screen = Screen.GAMES })
-                }
-                Screen.SETTINGS -> {
-                    SettingsScreen(onBack = { screen = Screen.GAMES })
-                }
+                Screen.HOME -> HomeHub(
+                    onChess = { selectedGame = "Chess"; screen = Screen.CHESS },
+                    onCheckers = { selectedGame = "Draughts"; screen = Screen.DRAUGHTS },
+                    onLearn = { screen = Screen.LEARNING }
+                )
+                Screen.CHESS -> ChessGameScreen(onBack = { screen = Screen.HOME })
+                Screen.DRAUGHTS -> DraughtsGameScreen(onBack = { screen = Screen.HOME })
+                Screen.STATS -> StatisticsScreen()
+                Screen.AWARDS -> AwardsScreen()
+                Screen.PROFILE -> ProfileScreen(guest = guest, userId = userId, onSignOut = {
+                    scope.launch {
+                        busy = true
+                        runCatching { authRepository.signOut() }.onSuccess {
+                            userId = null; guest = false; selectedGame = null; screen = Screen.GAMES
+                        }.onFailure { notice = friendlyError(it) }
+                        busy = false
+                    }
+                })
+                Screen.LEARNING -> LearningScreen(onChess = { screen = Screen.CHESS }, onCheckers = { screen = Screen.DRAUGHTS })
+                Screen.SETTINGS -> SettingsScreen(onBack = { screen = Screen.HOME })
                 Screen.GAMES -> {
                     Spacer(modifier = Modifier.weight(0.35f))
                     Column(
@@ -344,6 +360,9 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
             }
 
+            if (userId != null && screen !in listOf(Screen.GAMES, Screen.CREATE_ACCOUNT, Screen.SIGN_IN, Screen.CHESS, Screen.DRAUGHTS)) {
+                BottomNavigationBar(screen = screen, onNavigate = { destination -> screen = destination })
+            }
             if (updateAvailable && screen != Screen.SETTINGS) {
                 TextButton(onClick = { screen = Screen.SETTINGS }) {
                     Text("A BoardMaster update is available · Open Settings", color = Brass)
@@ -410,6 +429,123 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun HomeHub(onChess: () -> Unit, onCheckers: () -> Unit, onLearn: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("CHOOSE YOUR NEXT MOVE", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        GameTile("CHESS", "♞", "♟", "♜", onChess)
+        GameTile("CHECKERS", "●", "◉", "●", onCheckers)
+        PrimaryAction("Learning Centre", false, onLearn)
+        Text("Chess and Checkers progress is kept separately on this device.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun BottomNavigationBar(screen: Screen, onNavigate: (Screen) -> Unit) {
+    val items = listOf(
+        Screen.HOME to "Home",
+        Screen.STATS to "Stats",
+        Screen.AWARDS to "Awards",
+        Screen.PROFILE to "Profile",
+        Screen.SETTINGS to "Settings"
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items.forEach { (destination, label) ->
+            TextButton(onClick = { onNavigate(destination) }) {
+                Text(label, color = if (screen == destination) Brass else Muted, fontSize = 10.sp, fontWeight = if (screen == destination) FontWeight.Bold else FontWeight.Normal)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatisticsScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val chess = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
+    val draughts = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
+    val chessMoves = remember(chess) { chess.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    val checkersMoves = remember(draughts) { draughts.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("LOCAL ACTIVITY", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        StatPanel("Chess", "$chessMoves saved moves", "Stored locally on this device")
+        StatPanel("Checkers", "$checkersMoves saved moves", "Stored locally on this device")
+        Text("Wins, losses, ratings and completed-game totals require game-result recording, which is still to be implemented.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun AwardsScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val chess = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
+    val draughts = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
+    val chessMoves = remember(chess) { chess.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    val checkersMoves = remember(draughts) { draughts.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("MILESTONES", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        AchievementTile("First move · Chess", chessMoves >= 1, "Make your first recorded Chess move")
+        AchievementTile("Ten moves · Chess", chessMoves >= 10, "Reach ten saved Chess moves")
+        AchievementTile("First move · Checkers", checkersMoves >= 1, "Make your first recorded Checkers move")
+        AchievementTile("Ten moves · Checkers", checkersMoves >= 10, "Reach ten saved Checkers moves")
+        Text("These are local milestone indicators. The full achievement catalogue and award history remain to be built.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("♛", color = Brass, fontSize = 58.sp)
+        Text(if (guest) "Guest Player" else "BoardMaster Player", color = Paper, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(if (guest) "Playing with a local guest identity" else "Signed in to your shared BoardMaster account", color = Muted, fontSize = 12.sp)
+        Text(if (userId == null) "No active account" else "Account session active", color = Brass, fontSize = 11.sp)
+        SecondaryAction("Sign Out", onSignOut)
+    }
+}
+
+@Composable
+private fun LearningScreen(onChess: () -> Unit, onCheckers: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("LEARN THE GAME", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        StatPanel("Chess", "Pieces, legal moves and checkmate", "Open a Chess board to practise")
+        PrimaryAction("Practise Chess", false, onChess)
+        StatPanel("Checkers", "Captures, kings and variant rules", "English, International and Russian profiles")
+        PrimaryAction("Practise Checkers", false, onCheckers)
+        Text("Structured lessons, puzzles and guided exercises remain under development.", color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun StatPanel(title: String, value: String, detail: String) {
+    Column(
+        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(15.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(title, color = Brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = Paper, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(detail, color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun AchievementTile(title: String, unlocked: Boolean, description: String) {
+    Row(
+        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(if (unlocked) "★" else "☆", color = if (unlocked) Brass else Muted, fontSize = 27.sp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = Paper, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(description, color = Muted, fontSize = 11.sp)
+        }
+        Text(if (unlocked) "UNLOCKED" else "LOCKED", color = if (unlocked) Brass else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
     }
 }
 
