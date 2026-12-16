@@ -456,11 +456,19 @@ private fun StatisticsScreen() {
     val draughts = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
     val chessMoves = remember(chess) { chess.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
     val checkersMoves = remember(draughts) { draughts.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    var filter by remember { mutableStateOf("All") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("LOCAL ACTIVITY", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-        StatPanel("Chess", "$chessMoves saved moves", "Stored locally on this device")
-        StatPanel("Checkers", "$checkersMoves saved moves", "Stored locally on this device")
-        Text("Wins, losses, ratings and completed-game totals require game-result recording, which is still to be implemented.", color = Muted, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("All", "Chess", "Checkers").forEach { item ->
+                TextButton(onClick = { filter = item }) {
+                    Text(item, color = if (filter == item) Brass else Muted, fontWeight = if (filter == item) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+        if (filter == "All" || filter == "Chess") StatPanel("Chess", "$chessMoves saved moves", "Stored locally on this device")
+        if (filter == "All" || filter == "Checkers") StatPanel("Checkers", "$checkersMoves saved moves", "Stored locally on this device")
+        Text("Move totals are activity counts, not completed-game totals. Wins, losses, draws and ratings will appear after game-result recording is implemented.", color = Muted, fontSize = 12.sp)
     }
 }
 
@@ -483,11 +491,35 @@ private fun AwardsScreen() {
 
 @Composable
 private fun ProfileScreen(guest: Boolean, userId: String?, onSignOut: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val profilePrefs = remember(context) { context.getSharedPreferences("boardmaster_profile", 0) }
+    var displayName by remember(profilePrefs) { mutableStateOf(profilePrefs.getString("display_name", "").orEmpty()) }
+    var saved by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("♛", color = Brass, fontSize = 58.sp)
-        Text(if (guest) "Guest Player" else "BoardMaster Player", color = Paper, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(displayName.ifBlank { if (guest) "Guest Player" else "BoardMaster Player" }, color = Paper, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text(if (guest) "Playing with a local guest identity" else "Signed in to your shared BoardMaster account", color = Muted, fontSize = 12.sp)
         Text(if (userId == null) "No active account" else "Account session active", color = Brass, fontSize = 11.sp)
+        OutlinedTextField(
+            value = displayName,
+            onValueChange = { displayName = it.take(32); saved = false },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Display name") },
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Paper, unfocusedTextColor = Paper,
+                focusedBorderColor = Brass, unfocusedBorderColor = Muted,
+                focusedLabelColor = Brass, unfocusedLabelColor = Muted,
+                cursorColor = Brass
+            )
+        )
+        PrimaryAction("Save display name", false) {
+            profilePrefs.edit().putString("display_name", displayName.trim()).apply()
+            displayName = displayName.trim()
+            saved = true
+        }
+        if (saved) Text("Display name saved on this device.", color = Brass, fontSize = 11.sp)
+        Text("Cloud profile editing and cross-device sync are part of the online stage.", color = Muted, fontSize = 11.sp)
         SecondaryAction("Sign Out", onSignOut)
     }
 }
