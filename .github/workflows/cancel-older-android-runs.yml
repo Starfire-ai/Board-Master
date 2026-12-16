@@ -6,7 +6,7 @@ on:
 
 permissions:
   actions: write
-  contents: write
+  contents: read
 
 jobs:
   cancel-older-runs:
@@ -24,16 +24,4 @@ jobs:
             [ -z "$run_id" ] && continue
             echo "Canceling older Android CI run $run_id"
             gh api --method POST "repos/$REPOSITORY/actions/runs/$run_id/cancel" || true
-          done
-
-      - name: Remove releases created by unauthorized older CI runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          gh release list --repo "$REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' |
-          while read -r tag; do
-            [ -z "$tag" ] && continue
-            echo "Removing unapproved development release $tag"
-            gh release delete "$tag" --repo "$REPOSITORY" --cleanup-tag --yes
           done
