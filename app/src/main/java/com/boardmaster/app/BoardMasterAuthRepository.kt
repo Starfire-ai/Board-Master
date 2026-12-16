@@ -12,7 +12,6 @@ object BoardMasterSupabase {
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
     ) {
-        install(Realtime)
         install(Auth) {
             alwaysAutoRefresh = true
             autoLoadFromStorage = true
@@ -21,6 +20,7 @@ object BoardMasterSupabase {
             scheme = "boardmaster"
             host = "auth-callback"
         }
+        install(Realtime)
     }
 }
 
