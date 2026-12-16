@@ -217,7 +217,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                     val actionLabel = when {
                         screen == Screen.SIGN_IN -> "Sign In"
                         guest && userId != null && !guestEmailSubmitted -> "Send Verification Email"
-                        guest -> "Set Password"
+                        guest && userId != null -> "Set Password"
                         else -> "Create Account"
                     }
                     PrimaryAction(actionLabel, busy) {
