@@ -11,7 +11,9 @@ data class LocalGameRecord(
     val finish: String,
     val moveCount: Int,
     val mode: String,
-    val moves: List<String> = emptyList()
+    val moves: List<String> = emptyList(),
+    val playerSide: String? = null,
+    val playerOutcome: String? = null
 )
 
 object LocalGameRecords {
@@ -39,15 +41,23 @@ object LocalGameRecords {
         finish: String,
         moveCount: Int,
         mode: String,
-        moves: List<String> = emptyList()
+        moves: List<String> = emptyList(),
+        playerSide: String? = null
     ) {
         val settings = context.getSharedPreferences("boardmaster_settings", Context.MODE_PRIVATE)
         if (!settings.getBoolean("save_local_history", true)) return
 
+        val playerOutcome = when {
+            playerSide == null -> null
+            result == "Draw" -> "Draw"
+            result.startsWith(playerSide, ignoreCase = true) -> "Win"
+            else -> "Loss"
+        }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val entry = LocalGameRecord(
             System.currentTimeMillis(), clean(game), clean(variant), clean(result),
-            clean(finish), moveCount.coerceAtLeast(0), clean(mode), moves.map(::clean)
+            clean(finish), moveCount.coerceAtLeast(0), clean(mode), moves.map(::clean),
+            playerSide?.let(::clean), playerOutcome
         )
         val updated = (listOf(entry) + all(context)).take(200)
         prefs.edit().putString(KEY, updated.joinToString("\n", transform = ::encode)).apply()
@@ -56,8 +66,11 @@ object LocalGameRecords {
     private fun clean(value: String) = value.replace('|', '/').replace('\n', ' ').replace('\r', ' ')
 
     private fun encode(record: LocalGameRecord): String =
-        listOf(record.timestamp, record.game, record.variant, record.result, record.finish,
-            record.moveCount, record.mode, encodeMoves(record.moves)).joinToString("|")
+        listOf(
+            record.timestamp, record.game, record.variant, record.result, record.finish,
+            record.moveCount, record.mode, encodeMoves(record.moves),
+            record.playerSide ?: "-", record.playerOutcome ?: "-"
+        ).joinToString("|")
 
     private fun encodeMoves(moves: List<String>): String =
         if (moves.isEmpty()) "-" else moves.joinToString(",") { move ->
@@ -71,10 +84,12 @@ object LocalGameRecords {
 
     private fun decode(line: String): LocalGameRecord? = runCatching {
         val p = line.split('|')
-        require(p.size == 7 || p.size == 8)
+        require(p.size == 7 || p.size == 8 || p.size == 10)
         LocalGameRecord(
             p[0].toLong(), p[1], p[2], p[3], p[4], p[5].toInt(), p[6],
-            if (p.size == 8) decodeMoves(p[7]) else emptyList()
+            if (p.size >= 8) decodeMoves(p[7]) else emptyList(),
+            if (p.size == 10 && p[8] != "-") p[8] else null,
+            if (p.size == 10 && p[9] != "-") p[9] else null
         )
     }.getOrNull()
 }
