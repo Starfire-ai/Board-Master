@@ -39,12 +39,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 
 private val DraughtsLight = Color(0xFFE8DCC2)
-private val DraughtsDark = Color(0xFF788C78)
-private val DraughtsSelected = Color(0xFFC5A66A)
-private val DraughtsTarget = Color(0xFFB6C99A)
-private val DraughtsPaper = Color(0xFFEDE9DC)
-private val DraughtsMuted = Color(0xFF9EAA9F)
-private val DraughtsBrass = Color(0xFFC5A66A)
+private val DraughtsDark = Color(0xFF6B4B2E)
+private val DraughtsSelected = Color(0xFFD9A62E)
+private val DraughtsTarget = Color(0xFF4D83FF)
+private val DraughtsPaper = Color(0xFFF5F7FC)
+private val DraughtsMuted = Color(0xFFAAB6CC)
+private val DraughtsBrass = Color(0xFFD9A62E)
 
 @Composable
 fun DraughtsGameScreen(onBack: () -> Unit) {
@@ -139,7 +139,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             Text("‹  BACK", color = DraughtsBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
             Spacer(Modifier.weight(1f))
-            Text("DRAUGHTS · ${rules.id.uppercase()}", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("CHECKERS · ${rules.id.uppercase()}", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -202,7 +202,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                                 ) {
                                     Text(
                                         if (piece.isUpperCase()) "♛" else "●",
-                                        color = if (white) Color(0xFF29372E) else Color(0xFFEDE9DC),
+                                        color = if (white) Color(0xFF29372E) else Color(0xFFF5F7FC),
                                         fontSize = if (position.size == 10) 18.sp else 23.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -216,7 +216,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF101713))) {
+            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF080D1C))) {
                 Text("New game")
             }
             TextButton(onClick = {
@@ -243,7 +243,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             }
             TextButton(onClick = { confirmResign = true }, enabled = !aiThinking && (!vsAi || position.sideToMove == humanSide)) { Text("Resign", color = DraughtsPaper) }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("MOVE HISTORY", color = DraughtsMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Text(if (moves.isEmpty()) "Moves will appear here." else moves.takeLast(5).joinToString("   "), color = DraughtsPaper, fontSize = 12.sp)
@@ -268,7 +268,7 @@ private fun squareLabel(square: Int, size: Int): String =
 @Composable
 private fun PlayerLabel(label: String, active: Boolean, modifier: Modifier = Modifier) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(
-        containerColor = if (active) Color(0xFF29392F) else Color(0xFF1B2821)
+        containerColor = if (active) Color(0xFF1A2742) else Color(0xFF111A2E)
     )) {
         Column(Modifier.fillMaxWidth().padding(10.dp)) {
             Text(label, color = if (active) DraughtsBrass else DraughtsMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
