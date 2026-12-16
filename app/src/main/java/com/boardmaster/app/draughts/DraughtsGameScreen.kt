@@ -305,7 +305,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                 Text(if (moves.isEmpty()) "Moves will appear here." else moves.takeLast(5).joinToString("   "), color = DraughtsPaper, fontSize = 12.sp)
             }
         }
-        Text("Local two-player · ${rules.id.replace('_', ' ')} rules", color = DraughtsMuted, fontSize = 11.sp)
+        Text(if (vsAi) "Offline AI · Level $aiLevel · ${rules.id.replace('_', ' ')} rules" else "Local two-player · ${rules.id.replace('_', ' ')} rules", color = DraughtsMuted, fontSize = 11.sp)
     }
     if (confirmResign) {
         AlertDialog(
