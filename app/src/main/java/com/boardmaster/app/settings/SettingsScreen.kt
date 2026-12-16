@@ -54,7 +54,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     var updateStatus by remember { mutableStateOf("Check whether a newer BoardMaster version is available.") }
     var checkingUpdate by remember { mutableStateOf(false) }
     var downloadReady by remember { mutableStateOf(AppUpdateManager.hasCompletedDownload(context)) }
-    var language by remember { mutableStateOf(prefs.getString("language", "English") ?: "English") }
     val scope = rememberCoroutineScope()
 
     DisposableEffect(context) {
@@ -123,15 +122,8 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         SettingsSection("LANGUAGE", "App display language") {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(language, color = SettingsText, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = {
-                    language = if (language == "English") "French" else "English"
-                    prefs.edit().putString("language", language).apply()
-                }) { Text("Change", color = SettingsBrass) }
-            }
-            Text("English and French are currently listed as display choices. Translation coverage may vary.", color = SettingsMuted, fontSize = 11.sp)
+            SettingsInfo("Current language", "English")
+            Text("English is the currently supported interface language. Additional translations will be added only when the full interface is translated.", color = SettingsMuted, fontSize = 11.sp)
         }
 
         SettingsSection("PRIVACY", "Control local data and optional activity") {
