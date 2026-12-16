@@ -33,6 +33,36 @@ class MainActivitySmokeTest {
     }
 
     @Test
+    fun guestOnlineScreenRequiresAccount() {
+        composeRule.onNodeWithText("CHESS").performClick()
+        composeRule.onNodeWithText("Play as Guest").performClick()
+        composeRule.onNodeWithText("Online").performClick()
+        composeRule.onNodeWithText("Sign in required").assertExists()
+    }
+
+    @Test
+    fun learningQuizGivesImmediateFeedback() {
+        composeRule.onNodeWithText("CHESS").performClick()
+        composeRule.onNodeWithText("Play as Guest").performClick()
+        composeRule.onNodeWithText("Home").performClick()
+        composeRule.onNodeWithText("Learning Centre").performClick()
+        composeRule.onNodeWithText("Which piece moves in an L-shape?").assertExists()
+        composeRule.onNodeWithText("Knight").performClick()
+        composeRule.onNodeWithText("Check answer").performClick()
+        composeRule.onNodeWithText("Correct.").assertExists()
+    }
+
+    @Test
+    fun settingsExposeWorkingPreferenceGroups() {
+        composeRule.onNodeWithText("CHESS").performClick()
+        composeRule.onNodeWithText("Play as Guest").performClick()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("High-contrast board").assertExists()
+        composeRule.onNodeWithText("Game sounds").assertExists()
+        composeRule.onNodeWithText("Larger pieces and controls").assertExists()
+    }
+
+    @Test
     fun guestCanOpenOfflineCheckers() {
         composeRule.onNodeWithText("CHECKERS").performClick()
         composeRule.onNodeWithText("Play as Guest").performClick()
