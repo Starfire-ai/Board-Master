@@ -96,6 +96,10 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     }
 
     fun saveGame() {
+        if (!settingsPrefs.getBoolean("save_local_history", true)) {
+            prefs.edit().remove("positions").remove("moves").apply()
+            return
+        }
         prefs.edit()
             .putString("rules", rules.id)
             .putString("positions", history.joinToString("\n") { it.toSaveToken() })
