@@ -5,8 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import com.boardmaster.app.BoardMasterSupabase
 import com.boardmaster.app.BuildConfig
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.currentSessionOrNull
+import io.github.jan.supabase.gotrue.gotrue
+import io.github.jan.supabase.gotrue.currentSessionOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -17,7 +17,7 @@ import java.net.URL
 object OnlineGameApi {
     suspend fun call(context: Context, action: String, values: Map<String, Any?> = emptyMap()): JSONObject =
         withContext(Dispatchers.IO) {
-            val session = BoardMasterSupabase.client.auth.currentSessionOrNull()
+            val session = BoardMasterSupabase.client.gotrue.currentSessionOrNull()
                 ?: error("Sign in to use online play.")
             val payload = JSONObject().put("action", action)
             values.forEach { (key, value) -> payload.put(key, value) }
