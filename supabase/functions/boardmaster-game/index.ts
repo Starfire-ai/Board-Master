@@ -19,8 +19,14 @@ Deno.serve(async (req: Request) => {
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
-    const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY");
+    const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+    const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+    const publicKey = Deno.env.get("SUPABASE_ANON_KEY")
+      ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")
+      ?? (publishableKeys ? JSON.parse(publishableKeys).default : undefined);
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+      ?? Deno.env.get("SUPABASE_SECRET_KEY")
+      ?? (secretKeys ? JSON.parse(secretKeys).default : undefined);
     if (!url || !publicKey || !serviceKey) return fail(500, "The online game service is not configured.");
 
     const authorization = req.headers.get("Authorization") ?? "";
