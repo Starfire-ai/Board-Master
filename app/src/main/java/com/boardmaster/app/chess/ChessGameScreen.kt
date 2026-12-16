@@ -392,18 +392,20 @@ fun ChessGameScreen(onBack: () -> Unit) {
             OutlinedAction("Claim draw", enabled = true) { drawClaimed = true }
         }
         if (!gameOver) {
-            when {
-                drawOfferBy == null -> OutlinedAction("Offer draw", enabled = true) { drawOfferBy = position.whiteToMove }
-                drawOfferBy != position.whiteToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedAction("Accept draw", enabled = true) { agreedDraw = true }
-                    OutlinedAction("Decline draw", enabled = true) { drawOfferBy = null }
+            if (!playAgainstAi) {
+                when {
+                    drawOfferBy == null -> OutlinedAction("Offer draw", enabled = true) { drawOfferBy = position.whiteToMove }
+                    drawOfferBy != position.whiteToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedAction("Accept draw", enabled = true) { agreedDraw = true }
+                        OutlinedAction("Decline draw", enabled = true) { drawOfferBy = null }
+                    }
+                    else -> OutlinedAction("Withdraw draw offer", enabled = true) { drawOfferBy = null }
                 }
-                else -> OutlinedAction("Withdraw draw offer", enabled = true) { drawOfferBy = null }
             }
             OutlinedAction("Resign", enabled = !playAgainstAi || position.whiteToMove == humanPlaysWhite) {
-                    if (settingsPrefs.getBoolean("confirm_resign", true)) confirmResign = true
-                    else resignedBy = position.whiteToMove
-                }
+                if (settingsPrefs.getBoolean("confirm_resign", true)) confirmResign = true
+                else resignedBy = position.whiteToMove
+            }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
