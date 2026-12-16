@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,16 +42,19 @@ private val SettingsPanel = Color(0xFF111A2E)
 private val SettingsText = Color(0xFFF5F7FC)
 private val SettingsMuted = Color(0xFFAAB6CC)
 private val SettingsBrass = Color(0xFFD9A62E)
+private val SettingsBlue = Color(0xFF245BFF)
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
-    var selected by remember { mutableStateOf(loadBoardPalette(context).id) }
+    var chessPalette by remember { mutableStateOf(BoardPalettes.from(prefs.getString("chess_board_theme", prefs.getString("board_theme", "classic"))).id) }
+    var checkersPalette by remember { mutableStateOf(BoardPalettes.from(prefs.getString("checkers_board_theme", prefs.getString("board_theme", "classic"))).id) }
     var updateInfo by remember { mutableStateOf<BoardMasterUpdate?>(null) }
     var updateStatus by remember { mutableStateOf("Check whether a newer BoardMaster version is available.") }
     var checkingUpdate by remember { mutableStateOf(false) }
     var downloadReady by remember { mutableStateOf(AppUpdateManager.hasCompletedDownload(context)) }
+    var language by remember { mutableStateOf(prefs.getString("language", "English") ?: "English") }
     val scope = rememberCoroutineScope()
 
     DisposableEffect(context) {
@@ -61,18 +67,94 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(SettingsBackground).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().background(SettingsBackground)
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
         Text("‹  BACK", color = SettingsBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
-        Text("Settings", color = SettingsText, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
-        Text("APP UPDATES", color = SettingsBrass, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Installed version: ${androidx.compose.ui.platform.LocalContext.current.packageManager.getPackageInfo(context.packageName, 0).versionName}", color = SettingsMuted, fontSize = 12.sp)
-        Text(updateStatus, color = SettingsMuted, fontSize = 12.sp)
-        TextButton(
-            enabled = !checkingUpdate,
-            onClick = {
+        Text("Settings", color = SettingsText, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text("Manage your BoardMaster experience. Changes are saved on this device.", color = SettingsMuted, fontSize = 12.sp)
+
+        SettingsSection("ACCOUNT", "Your BoardMaster identity and account access") {
+            SettingsInfo("Account", "Sign-in, guest conversion and account security are managed from your Profile.")
+            SettingsInfo("Data storage", "Guest preferences and local game records stay on this device.")
+        }
+
+        SettingsSection("GAME PREFERENCES", "Independent defaults for each game") {
+            PreferenceToggle(prefs, "chess_coordinates", "Chess board coordinates", "Show rank and file labels on Chess boards.", true)
+            PreferenceToggle(prefs, "chess_highlight_last_move", "Highlight last Chess move", "Show the previous move on the board.", true)
+            PreferenceToggle(prefs, "checkers_highlight_last_move", "Highlight last Checkers move", "Show the previous move on the board.", true)
+            PreferenceToggle(prefs, "confirm_resign", "Confirm resignation", "Ask before ending a game by resignation.", true)
+            PreferenceToggle(prefs, "show_legal_hints", "Legal move hints", "Show available legal destinations after selecting a piece.", true)
+        }
+
+        SettingsSection("BOARD APPEARANCE", "Chess and Checkers keep separate board themes") {
+            Text("CHESS", color = SettingsBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            BoardPalettes.all.forEach { palette ->
+                PaletteChoice(palette, chessPalette == palette.id) {
+                    chessPalette = palette.id
+                    prefs.edit().putString("chess_board_theme", palette.id).apply()
+                }
+            }
+            Text("CHECKERS", color = SettingsBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp))
+            BoardPalettes.all.forEach { palette ->
+                PaletteChoice(palette, checkersPalette == palette.id) {
+                    checkersPalette = palette.id
+                    prefs.edit().putString("checkers_board_theme", palette.id).apply()
+                }
+            }
+        }
+
+        SettingsSection("PIECE APPEARANCE", "Choose how pieces are presented") {
+            PreferenceChoice(prefs, "piece_style", "Classic", listOf("Classic", "Tournament"))
+            PreferenceToggle(prefs, "piece_shadow", "Piece shadows", "Add subtle depth to the pieces.", true)
+        }
+
+        SettingsSection("SOUND", "Audio and tactile feedback") {
+            PreferenceToggle(prefs, "sound_enabled", "Game sounds", "Enable move and game-result sounds.", true)
+            PreferenceToggle(prefs, "haptics_enabled", "Haptic feedback", "Vibrate lightly for board interactions.", true)
+        }
+
+        SettingsSection("NOTIFICATIONS", "Choose which reminders BoardMaster may show") {
+            PreferenceToggle(prefs, "notifications_enabled", "Game notifications", "Allow notifications for supported online game activity.", true)
+            PreferenceToggle(prefs, "friend_notifications", "Friend activity", "Notify when friends invite you or become available.", true)
+        }
+
+        SettingsSection("LANGUAGE", "App display language") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(language, color = SettingsText, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = {
+                    language = if (language == "English") "French" else "English"
+                    prefs.edit().putString("language", language).apply()
+                }) { Text("Change", color = SettingsBrass) }
+            }
+            Text("English and French are currently listed as display choices. Translation coverage may vary.", color = SettingsMuted, fontSize = 11.sp)
+        }
+
+        SettingsSection("PRIVACY", "Control local data and optional activity") {
+            PreferenceToggle(prefs, "save_local_history", "Save game history", "Keep completed local games on this device.", true)
+            PreferenceToggle(prefs, "share_diagnostic_data", "Share diagnostics", "Allow optional diagnostic reports when online features are used.", false)
+            SettingsInfo("Guest privacy", "Guest play does not require an online account. Online services require sign-in.")
+        }
+
+        SettingsSection("ACCESSIBILITY", "Make the board easier to use") {
+            PreferenceToggle(prefs, "high_contrast", "High contrast", "Increase contrast in supported interface elements.", false)
+            PreferenceToggle(prefs, "reduced_motion", "Reduce motion", "Reduce non-essential interface animations.", false)
+            PreferenceToggle(prefs, "larger_touch_targets", "Larger touch targets", "Use larger controls where supported.", false)
+        }
+
+        SettingsSection("ABOUT", "BoardMaster application information") {
+            val version = runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "Unknown"
+            }.getOrDefault("Unknown")
+            SettingsInfo("Version", version)
+            SettingsInfo("Games", "Chess and Checkers")
+            SettingsInfo("Mode", "Offline local play with optional online account features")
+            Text(updateStatus, color = SettingsMuted, fontSize = 12.sp)
+            TextButton(enabled = !checkingUpdate, onClick = {
                 scope.launch {
                     checkingUpdate = true
                     updateStatus = "Checking for updates…"
@@ -91,63 +173,111 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                     checkingUpdate = false
                 }
+            }) { Text(if (checkingUpdate) "Checking…" else "Check for updates", color = SettingsText) }
+            updateInfo?.let { update ->
+                TextButton(onClick = {
+                    runCatching {
+                        AppUpdateManager.downloadUpdate(context, update)
+                        updateStatus = "Downloading version ${update.versionName}…"
+                    }.onFailure { updateStatus = "Could not start the download. Try again." }
+                }) { Text("Download update", color = SettingsBrass) }
             }
-        ) { Text(if (checkingUpdate) "Checking…" else "Check for updates", color = SettingsText) }
-        updateInfo?.let { update ->
-            TextButton(onClick = {
-                runCatching {
-                    AppUpdateManager.downloadUpdate(context, update)
-                    updateStatus = "Downloading version ${update.versionName}…"
-                }.onFailure {
-                    updateStatus = "Could not start the download. Try again."
-                }
-            }) { Text("Download update", color = SettingsBrass) }
+            if (downloadReady) {
+                TextButton(onClick = {
+                    val opened = runCatching { AppUpdateManager.installDownloadedUpdate(context) }.getOrDefault(false)
+                    updateStatus = if (opened) "Android's installer opened. Approve the update there."
+                    else "Allow BoardMaster to install unknown apps in Android settings, then tap Install update again."
+                }) { Text("Install update", color = SettingsBrass) }
+            }
         }
-        if (downloadReady) {
-            TextButton(onClick = {
-                val opened = runCatching { AppUpdateManager.installDownloadedUpdate(context) }.getOrDefault(false)
-                updateStatus = if (opened) "Android's installer opened. Approve the update there."
-                else "Allow BoardMaster to install unknown apps in Android settings, then tap Install update again."
-            }) { Text("Install update", color = SettingsBrass) }
+
+        Text("BoardMaster · Settings are stored locally unless a feature explicitly requires an online account.", color = SettingsMuted, fontSize = 10.sp,
+            modifier = Modifier.padding(vertical = 10.dp))
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, subtitle: String, content: @Composable () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = SettingsPanel), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, color = SettingsBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(subtitle, color = SettingsMuted, fontSize = 11.sp)
+            content()
         }
-        Text("Board appearance", color = SettingsBrass, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Text("Choose a board palette. The selection is used across Chess and Checkers.", color = SettingsMuted, fontSize = 12.sp)
-        BoardPalettes.all.forEach { palette ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    selected = palette.id
-                    prefs.edit().putString("board_theme", palette.id).apply()
-                },
-                colors = CardDefaults.cardColors(containerColor = SettingsPanel),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = selected == palette.id,
-                        onClick = {
-                            selected = palette.id
-                            prefs.edit().putString("board_theme", palette.id).apply()
-                        }
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(palette.name, color = SettingsText, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            listOf(palette.lightSquare, palette.darkSquare, palette.wood, palette.grid).forEach { swatch ->
-                                Box(
-                                    Modifier.size(26.dp).background(swatch, RoundedCornerShape(5.dp))
-                                        .border(1.dp, Color(0x44000000), RoundedCornerShape(5.dp))
-                                )
-                            }
-                        }
+    }
+}
+
+@Composable
+private fun SettingsInfo(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = SettingsText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(value, color = SettingsMuted, fontSize = 11.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
+    }
+}
+
+@Composable
+private fun PreferenceToggle(
+    prefs: android.content.SharedPreferences,
+    key: String,
+    title: String,
+    description: String,
+    default: Boolean
+) {
+    var enabled by remember(key) { mutableStateOf(prefs.getBoolean(key, default)) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = SettingsText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(description, color = SettingsMuted, fontSize = 10.sp)
+        }
+        Switch(checked = enabled, onCheckedChange = {
+            enabled = it
+            prefs.edit().putBoolean(key, it).apply()
+        })
+    }
+}
+
+@Composable
+private fun PreferenceChoice(
+    prefs: android.content.SharedPreferences,
+    key: String,
+    default: String,
+    choices: List<String>
+) {
+    var selected by remember(key) { mutableStateOf(prefs.getString(key, default) ?: default) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Piece set", color = SettingsText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            choices.forEach { choice ->
+                Text(choice, color = if (selected == choice) SettingsBrass else SettingsMuted,
+                    modifier = Modifier.background(if (selected == choice) SettingsBlue.copy(alpha = .18f) else Color.Transparent,
+                        RoundedCornerShape(9.dp)).clickable {
+                        selected = choice
+                        prefs.edit().putString(key, choice).apply()
+                    }.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaletteChoice(palette: BoardPalette, selected: Boolean, onSelect: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onSelect),
+        colors = CardDefaults.cardColors(containerColor = if (selected) SettingsBlue.copy(alpha = .15f) else SettingsPanel),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = selected, onClick = onSelect)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(palette.name, color = SettingsText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(palette.lightSquare, palette.darkSquare, palette.wood, palette.grid).forEach { swatch ->
+                        Box(Modifier.size(22.dp).background(swatch, RoundedCornerShape(5.dp))
+                            .border(1.dp, Color(0x44000000), RoundedCornerShape(5.dp)))
                     }
-                    if (selected == palette.id) Text("Selected", color = SettingsBrass, fontSize = 11.sp)
                 }
             }
+            if (selected) Text("Selected", color = SettingsBrass, fontSize = 10.sp)
         }
-        Spacer(Modifier.weight(1f))
-        Text("BoardMaster · Local preferences", color = SettingsMuted, fontSize = 10.sp)
     }
 }
