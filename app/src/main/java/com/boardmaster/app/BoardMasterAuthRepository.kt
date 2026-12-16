@@ -5,7 +5,7 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.auth.SessionStatus
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.first
 
 object BoardMasterSupabase {
@@ -87,7 +87,7 @@ class BoardMasterAuthRepository {
 
     suspend fun currentAccessToken(): String? {
         val status = auth.sessionStatus.first {
-            it is SessionStatus.Authenticated || it is SessionStatus.NotAuthenticated
+            it is SessionStatus.Authenticated || it is SessionStatus.NotAuthenticated || it is SessionStatus.RefreshFailure
         }
         return (status as? SessionStatus.Authenticated)?.session?.accessToken
     }
