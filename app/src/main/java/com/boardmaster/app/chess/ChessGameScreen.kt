@@ -71,7 +71,7 @@ private val PieceGlyphs = mapOf(
 @Composable
 fun ChessGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val palette = remember(context) { loadBoardPalette(context) }
+    val palette = remember(context) { loadBoardPalette(context, "chess") }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
     val restoredPositions = remember(prefs) {
         prefs.getString("positions", null)?.split('\n')
