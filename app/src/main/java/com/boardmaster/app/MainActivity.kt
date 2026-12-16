@@ -6,6 +6,7 @@ import com.boardmaster.app.settings.SettingsScreen
 import com.boardmaster.app.settings.AppUpdateManager
 import com.boardmaster.app.settings.UpdateCheckResult
 import com.boardmaster.app.records.LocalGameRecords
+import com.boardmaster.app.records.LocalGameRecord
 import io.github.jan.supabase.auth.handleDeeplinks
 
 import android.os.Bundle
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -455,7 +457,8 @@ private fun StatisticsScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var filter by remember { mutableStateOf("All") }
     var showClearConfirm by remember { mutableStateOf(false) }
-    var selectedRecord by remember { mutableStateOf<com.boardmaster.app.records.LocalGameRecord?>(null) }
+    var selectedRecord by remember { mutableStateOf<LocalGameRecord?>(null) }
+    var replayIndex by remember { mutableIntStateOf(0) }
     var refresh by remember { mutableStateOf(0) }
     val records = remember(context, refresh) { LocalGameRecords.all(context) }
     val visible = records.filter { filter == "All" || it.game == filter }
@@ -496,7 +499,7 @@ private fun StatisticsScreen() {
                 Column(
                     Modifier.fillMaxWidth()
                         .background(Panel, RoundedCornerShape(14.dp))
-                        .clickable { selectedRecord = record }
+                        .clickable { selectedRecord = record; replayIndex = 0 }
                         .padding(15.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -532,12 +535,71 @@ private fun StatisticsScreen() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("${record.result} · ${record.finish}", color = Brass, fontWeight = FontWeight.SemiBold)
                         Text("${record.moveCount} moves · ${record.mode}", color = Muted, fontSize = 12.sp)
+                        if (record.snapshots.isNotEmpty()) {
+                            Text("BOARD REPLAY · ${replayIndex} / ${record.snapshots.lastIndex}", color = Brass, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            ReplayBoard(record, replayIndex)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                TextButton(onClick = { replayIndex = (replayIndex - 1).coerceAtLeast(0) }, enabled = replayIndex > 0) { Text("Previous", color = Paper) }
+                                TextButton(onClick = { replayIndex = (replayIndex + 1).coerceAtMost(record.snapshots.lastIndex) }, enabled = replayIndex < record.snapshots.lastIndex) { Text("Next", color = Brass) }
+                            }
+                            Text("Position ${replayIndex + 1} of ${record.snapshots.size}", color = Muted, fontSize = 10.sp)
+                        } else {
+                            Text("Board replay is unavailable for this older record.", color = Muted, fontSize = 11.sp)
+                        }
+                        Text("MOVE NOTATION", color = Brass, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Text(moveText, color = Paper, fontSize = 13.sp)
-                        Text("This is saved move notation, not an animated board replay.", color = Muted, fontSize = 11.sp)
                     }
                 },
                 confirmButton = { TextButton(onClick = { selectedRecord = null }) { Text("Close") } }
             )
+        }
+    }
+}
+
+@Composable
+private fun ReplayBoard(record: LocalGameRecord, frameIndex: Int) {
+    val token = record.snapshots.getOrNull(frameIndex) ?: return
+    val isChess = record.game == "Chess"
+    val size = if (isChess) 8 else token.substringBefore('|').toIntOrNull() ?: return
+    val board = if (isChess) {
+        val placement = token.substringBefore(' ')
+        val cells = CharArray(64) { '.' }
+        val ranks = placement.split('/')
+        if (ranks.size != 8) return
+        ranks.forEachIndexed { row, rank ->
+            var col = 0
+            rank.forEach { ch ->
+                if (ch.isDigit()) col += ch.digitToInt()
+                else if (col < 8) { cells[row * 8 + col] = ch; col++ }
+            }
+        }
+        cells
+    } else {
+        val parts = token.split('|')
+        if (parts.size != 4 || parts[1].length != size * size) return
+        parts[1].toCharArray()
+    }
+    val glyphs = mapOf('K' to "♔", 'Q' to "♕", 'R' to "♖", 'B' to "♗", 'N' to "♘", 'P' to "♙",
+        'k' to "♚", 'q' to "♛", 'r' to "♜", 'b' to "♝", 'n' to "♞", 'p' to "♟")
+    Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        for (row in 0 until size) {
+            Row(Modifier.weight(1f)) {
+                for (col in 0 until size) {
+                    val piece = board[row * size + col]
+                    val dark = if (isChess) (row + col) % 2 == 1 else (row + col) % 2 == 1
+                    Box(
+                        Modifier.weight(1f).aspectRatio(1f)
+                            .background(if (dark) Color(0xFF6B4B2E) else Color(0xFFE8DCC2)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (piece != '.') {
+                            val label = if (isChess) glyphs[piece] ?: "" else if (piece.isUpperCase()) "♛" else "●"
+                            Text(label, color = if (piece.isUpperCase()) Color(0xFFF8F4EA) else Color(0xFF18202A),
+                                fontSize = if (size == 10) 13.sp else 19.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
         }
     }
 }
