@@ -1,5 +1,6 @@
 package com.boardmaster.app.draughts
 
+import com.boardmaster.app.GameFeedback
 import com.boardmaster.app.settings.loadBoardPalette
 import com.boardmaster.app.records.LocalGameRecords
 
@@ -55,6 +56,9 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     val settingsPrefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
     val showLegalHints = settingsPrefs.getBoolean("show_legal_hints", true)
     val highlightLastMove = settingsPrefs.getBoolean("checkers_highlight_last_move", true)
+    val pieceStyle = settingsPrefs.getString("piece_style", "Classic") ?: "Classic"
+    val highContrast = settingsPrefs.getBoolean("high_contrast_board", false)
+    val largeControls = settingsPrefs.getBoolean("large_controls", false)
     var rules by remember { mutableStateOf(loadDraughtsRules(prefs.getString("rules", "english"))) }
     val restored = remember(prefs) { loadDraughtsHistory(prefs, rules) }
     val history = remember { mutableStateListOf<DraughtsPosition>().apply { addAll(restored) } }
@@ -70,9 +74,9 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     var agreedDraw by remember { mutableStateOf(false) }
     var resignedBy by remember { mutableStateOf<DraughtsSide?>(null) }
     var confirmResign by remember { mutableStateOf(false) }
-    var vsAi by remember { mutableStateOf(false) }
-    var humanSide by remember { mutableStateOf(DraughtsSide.WHITE) }
-    var aiLevel by remember { mutableStateOf(4) }
+    var vsAi by remember { mutableStateOf(prefs.getBoolean("vs_ai", false)) }
+    var humanSide by remember { mutableStateOf(runCatching { DraughtsSide.valueOf(prefs.getString("human_side", "WHITE") ?: "WHITE") }.getOrDefault(DraughtsSide.WHITE)) }
+    var aiLevel by remember { mutableStateOf(prefs.getInt("ai_level", 4).coerceIn(1, 8)) }
     var aiThinking by remember { mutableStateOf(false) }
     var resultRecorded by remember(prefs) { mutableStateOf(prefs.getBoolean("completed_recorded", false)) }
 
@@ -135,6 +139,9 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             .putString("rules", rules.id)
             .putString("positions", history.joinToString("\n") { it.toSaveToken() })
             .putString("moves", moves.joinToString("\n"))
+            .putBoolean("vs_ai", vsAi)
+            .putString("human_side", humanSide.name)
+            .putInt("ai_level", aiLevel)
             .apply()
     }
 
@@ -151,6 +158,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     fun play(move: DraughtsMove) {
         val mover = position.sideToMove
         position = position.play(move, rules)
+        GameFeedback.onMove(context)
         if (drawOfferBy != null && drawOfferBy != mover) drawOfferBy = null
         history.add(position)
         moves.add(DraughtsNotation.format(move, rules))
@@ -258,7 +266,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF080D1C))) {
+            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f).height(if (largeControls) 58.dp else 48.dp), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF080D1C))) {
                 Text("New game")
             }
             TextButton(onClick = {
