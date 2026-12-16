@@ -49,6 +49,9 @@ import com.boardmaster.app.draughts.DraughtsSide
 import com.boardmaster.app.draughts.DraughtsVariants
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.currentSessionOrNull
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -135,11 +138,44 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
         refreshCount++
     }
 
-    LaunchedEffect(sessionId) {
-        while (true) {
+    val realtimeChannel = remember(sessionId) {
+        BoardMasterSupabase.client.realtime.createChannel("boardmaster-game-$sessionId")
+    }
+
+    LaunchedEffect(realtimeChannel) {
+        val sessionChanges = realtimeChannel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+            table = "game_sessions"
+            filter = "id=eq.$sessionId"
+        }
+        val moveChanges = realtimeChannel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "game_moves"
+            filter = "session_id=eq.$sessionId"
+        }
+        val sessionListener = launch {
+            sessionChanges.collect {
+                runCatching { refreshMatch() }
+                    .onFailure { notice = it.message ?: "Connection interrupted. Reconnecting…" }
+            }
+        }
+        val moveListener = launch {
+            moveChanges.collect {
+                runCatching { refreshMatch() }
+                    .onFailure { notice = it.message ?: "Connection interrupted. Reconnecting…" }
+            }
+        }
+        try {
+            BoardMasterSupabase.client.realtime.connect()
+            realtimeChannel.join(blockUntilJoined = true)
             runCatching { refreshMatch() }
-                .onFailure { notice = it.message ?: "Connection interrupted. Reconnecting…" }
-            delay(2200)
+            while (true) {
+                delay(7000)
+                runCatching { refreshMatch() }
+                    .onFailure { notice = it.message ?: "Connection interrupted. Reconnecting…" }
+            }
+        } finally {
+            sessionListener.cancel()
+            moveListener.cancel()
+            runCatching { BoardMasterSupabase.client.realtime.removeChannel(realtimeChannel) }
         }
     }
 
