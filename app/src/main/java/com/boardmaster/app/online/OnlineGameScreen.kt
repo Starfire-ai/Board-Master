@@ -181,7 +181,7 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
                 game = gameName,
                 variant = finishedSession.optString("variant"),
                 result = resultText,
-                finishReason = "Online match",
+                finish = "Online match",
                 moveCount = remoteMoves.size,
                 mode = "Online",
                 moves = notation,
