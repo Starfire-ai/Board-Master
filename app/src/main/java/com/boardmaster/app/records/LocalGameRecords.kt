@@ -22,6 +22,13 @@ object LocalGameRecords {
         return raw.lineSequence().mapNotNull(::decode).sortedByDescending { it.timestamp }.toList()
     }
 
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY)
+            .apply()
+    }
+
     fun record(
         context: Context,
         game: String,
