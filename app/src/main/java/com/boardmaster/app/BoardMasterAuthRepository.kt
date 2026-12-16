@@ -5,7 +5,6 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.realtime.Realtime
 
 object BoardMasterSupabase {
     val client = createSupabaseClient(
@@ -20,7 +19,6 @@ object BoardMasterSupabase {
             scheme = "boardmaster"
             host = "auth-callback"
         }
-        install(Realtime)
     }
 }
 
