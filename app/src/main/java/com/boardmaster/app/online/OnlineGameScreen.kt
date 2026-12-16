@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boardmaster.app.BoardMasterAuthRepository
 import com.boardmaster.app.GameFeedback
+import com.boardmaster.app.records.LocalGameRecords
 import com.boardmaster.app.chess.ChessMove
 import com.boardmaster.app.chess.ChessPosition
 import com.boardmaster.app.chess.ChessRules
@@ -85,6 +86,9 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val userId = BoardMasterAuthRepository().currentUserId().orEmpty()
     var session by remember(sessionId) { mutableStateOf<JSONObject?>(null) }
+    var remoteMoves by remember(sessionId) { mutableStateOf<List<JSONObject>>(emptyList()) }
+    val recordPrefs = remember(sessionId) { context.getSharedPreferences("boardmaster_online_records", Context.MODE_PRIVATE) }
+    var resultRecorded by remember(sessionId) { mutableStateOf(recordPrefs.getBoolean("recorded_$sessionId", false)) }
     var chessPosition by remember(sessionId) { mutableStateOf(ChessPosition.initial()) }
     var draughtsPosition by remember(sessionId) { mutableStateOf(DraughtsPosition.initial(DraughtsVariants.ENGLISH)) }
     var selectedSquare by remember(sessionId) { mutableStateOf<Int?>(null) }
@@ -114,6 +118,9 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
         val response = OnlineGameApi.call(context, "get", mapOf("session_id" to sessionId))
         val updatedSession = response.optJSONObject("session") ?: return
         session = updatedSession
+        val moveArray = response.optJSONArray("moves")
+        remoteMoves = if (moveArray == null) emptyList() else
+            (0 until moveArray.length()).mapNotNull { moveArray.optJSONObject(it) }
         val gameState = updatedSession.optJSONObject("game_state")
         if (updatedSession.optString("game_type") == "chess") {
             val fen = gameState?.optString("fen").orEmpty()
@@ -139,6 +146,50 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
             runCatching { refreshMatch() }
                 .onFailure { notice = it.message ?: "Connection interrupted. Reconnecting…" }
             delay(1800)
+        }
+    }
+
+    LaunchedEffect(session?.optString("status"), session?.optString("result"), remoteMoves.size) {
+        val finishedSession = session
+        val resultCode = finishedSession?.optString("result").orEmpty()
+        if (finishedSession?.optString("status") == "completed" && !resultRecorded) {
+            val playerOneSide = if (finishedSession.optString("game_type") == "chess" || rules.whiteStarts) "White" else "Black"
+            val playerTwoSide = if (playerOneSide == "White") "Black" else "White"
+            val winnerSide = when (resultCode) {
+                "player_one_win" -> playerOneSide
+                "player_two_win" -> playerTwoSide
+                "draw" -> "Draw"
+                else -> "Abandoned"
+            }
+            val resultText = if (winnerSide == "Draw") "Draw" else "$winnerSide win"
+            val mySide = if (isPlayerOne) playerOneSide else playerTwoSide
+            val gameName = if (finishedSession.optString("game_type") == "chess") "Chess" else "Checkers"
+            val snapshots = mutableListOf(
+                if (gameName == "Chess") ChessPosition.initial().toFen()
+                else DraughtsPosition.initial(rules).toOnlineToken()
+            )
+            val notation = remoteMoves.map { item ->
+                val move = item.optJSONObject("move_data") ?: JSONObject()
+                val resulting = item.optJSONObject("resulting_state") ?: JSONObject()
+                val snapshot = if (gameName == "Chess") resulting.optString("fen") else resulting.optString("token")
+                if (snapshot.isNotBlank()) snapshots.add(snapshot)
+                if (gameName == "Chess") move.optString("uci")
+                else move.optString("from") + "×" + move.optString("landings").replace(',', '×')
+            }
+            LocalGameRecords.record(
+                context = context,
+                game = gameName,
+                variant = finishedSession.optString("variant"),
+                result = resultText,
+                finishReason = "Online match",
+                moveCount = remoteMoves.size,
+                mode = "Online",
+                moves = notation,
+                playerSide = mySide,
+                snapshots = snapshots
+            )
+            recordPrefs.edit().putBoolean("recorded_$sessionId", true).apply()
+            resultRecorded = true
         }
     }
 
