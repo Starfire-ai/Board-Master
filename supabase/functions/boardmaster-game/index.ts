@@ -170,6 +170,21 @@ Deno.serve(async (req: Request) => {
       return json(200, { session: data });
     }
 
+    if (action === "resign") {
+      const sessionId = String(body.session_id ?? "");
+      const { data: session, error: readError } = await admin.from("game_sessions")
+        .select("id,status,player_one_id,player_two_id").eq("id", sessionId).maybeSingle();
+      if (readError || !session) return fail(404, "Match not found.");
+      if (![session.player_one_id, session.player_two_id].includes(user.id)) return fail(403, "You are not a player in this match.");
+      if (session.status !== "active") return fail(409, "This match is not active.");
+      const result = user.id === session.player_one_id ? "player_two_win" : "player_one_win";
+      const { data, error } = await admin.from("game_sessions").update({
+        status: "completed", result, finished_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }).eq("id", sessionId).eq("status", "active").select("id,status,result,finished_at").maybeSingle();
+      if (error || !data) return fail(409, "The match has already finished.");
+      return json(200, { session: data });
+    }
+
     if (action === "profile_get") {
       const { data, error } = await admin.from("profiles").select("id,username,display_name,avatar_url,bio")
         .eq("id", user.id).maybeSingle();
