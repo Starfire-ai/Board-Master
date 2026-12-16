@@ -74,7 +74,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     var humanSide by remember { mutableStateOf(DraughtsSide.WHITE) }
     var aiLevel by remember { mutableStateOf(4) }
     var aiThinking by remember { mutableStateOf(false) }
-    var resultRecorded by remember { mutableStateOf(false) }
+    var resultRecorded by remember(prefs) { mutableStateOf(prefs.getBoolean("completed_recorded", false)) }
 
     val legal = position.legalMoves(rules)
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -120,6 +120,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                 if (vsAi) "AI" else "Local"
             )
             resultRecorded = true
+            prefs.edit().putBoolean("completed_recorded", true).apply()
         }
     }
 
@@ -141,6 +142,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         moves.clear(); selected = null; drawOfferBy = null
         agreedDraw = false; resignedBy = null; aiThinking = false
         resultRecorded = false
+        prefs.edit().putBoolean("completed_recorded", false).apply()
         saveGame()
     }
 
