@@ -1,6 +1,7 @@
 package com.boardmaster.app.records
 
 import android.content.Context
+import android.util.Base64
 
 data class LocalGameRecord(
     val timestamp: Long,
@@ -9,7 +10,8 @@ data class LocalGameRecord(
     val result: String,
     val finish: String,
     val moveCount: Int,
-    val mode: String
+    val mode: String,
+    val moves: List<String> = emptyList()
 )
 
 object LocalGameRecords {
@@ -36,7 +38,8 @@ object LocalGameRecords {
         result: String,
         finish: String,
         moveCount: Int,
-        mode: String
+        mode: String,
+        moves: List<String> = emptyList()
     ) {
         val settings = context.getSharedPreferences("boardmaster_settings", Context.MODE_PRIVATE)
         if (!settings.getBoolean("save_local_history", true)) return
@@ -44,7 +47,7 @@ object LocalGameRecords {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val entry = LocalGameRecord(
             System.currentTimeMillis(), clean(game), clean(variant), clean(result),
-            clean(finish), moveCount.coerceAtLeast(0), clean(mode)
+            clean(finish), moveCount.coerceAtLeast(0), clean(mode), moves.map(::clean)
         )
         val updated = (listOf(entry) + all(context)).take(200)
         prefs.edit().putString(KEY, updated.joinToString("\n", transform = ::encode)).apply()
@@ -54,11 +57,24 @@ object LocalGameRecords {
 
     private fun encode(record: LocalGameRecord): String =
         listOf(record.timestamp, record.game, record.variant, record.result, record.finish,
-            record.moveCount, record.mode).joinToString("|")
+            record.moveCount, record.mode, encodeMoves(record.moves)).joinToString("|")
+
+    private fun encodeMoves(moves: List<String>): String =
+        if (moves.isEmpty()) "-" else moves.joinToString(",") { move ->
+            Base64.encodeToString(move.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        }
+
+    private fun decodeMoves(value: String): List<String> =
+        if (value.isBlank() || value == "-") emptyList() else value.split(',').map { encoded ->
+            String(Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), Charsets.UTF_8)
+        }
 
     private fun decode(line: String): LocalGameRecord? = runCatching {
         val p = line.split('|')
-        require(p.size == 7)
-        LocalGameRecord(p[0].toLong(), p[1], p[2], p[3], p[4], p[5].toInt(), p[6])
+        require(p.size == 7 || p.size == 8)
+        LocalGameRecord(
+            p[0].toLong(), p[1], p[2], p[3], p[4], p[5].toInt(), p[6],
+            if (p.size == 8) decodeMoves(p[7]) else emptyList()
+        )
     }.getOrNull()
 }
