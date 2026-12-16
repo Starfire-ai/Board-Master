@@ -112,6 +112,10 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var showPgnDialog by remember { mutableStateOf(false) }
     var pgnText by remember { mutableStateOf("") }
     var playAgainstAi by remember { mutableStateOf(prefs.getBoolean("vs_ai", false)) }
+    var humanPlaysWhite by remember { mutableStateOf(prefs.getBoolean("human_white", true)) }
+    val pieceStyle = settingsPrefs.getString("piece_style", "Classic") ?: "Classic"
+    val highContrast = settingsPrefs.getBoolean("high_contrast_board", false)
+    val largeControls = settingsPrefs.getBoolean("large_controls", false)
     var aiDifficulty by remember { mutableStateOf(prefs.getInt("ai_level", 3).coerceIn(1, 8)) }
     var aiThinking by remember { mutableStateOf(false) }
     var resultRecorded by remember(prefs) { mutableStateOf(prefs.getBoolean("completed_recorded", false)) }
@@ -153,7 +157,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             LocalGameRecords.record(
                 context, "Chess", "Standard", result, finish, moves.size,
                 if (playAgainstAi) "AI" else "Local", moves.toList(),
-                if (playAgainstAi) "White" else null,
+                if (playAgainstAi) if (humanPlaysWhite) "White" else "Black" else null,
                 positions.map { it.toFen() }
             )
             resultRecorded = true
@@ -171,6 +175,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             .putString("moves", moves.joinToString("\n"))
             .putBoolean("vs_ai", playAgainstAi)
             .putInt("ai_level", aiDifficulty)
+            .putBoolean("human_white", humanPlaysWhite)
             .apply()
     }
 
@@ -204,8 +209,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
         saveGame()
     }
 
-    LaunchedEffect(position.toFen(), playAgainstAi, gameOver, aiDifficulty) {
-        if (playAgainstAi && !position.whiteToMove && !gameOver) {
+    LaunchedEffect(position.toFen(), playAgainstAi, humanPlaysWhite, gameOver, aiDifficulty) {
+        if (playAgainstAi && position.whiteToMove != humanPlaysWhite && !gameOver) {
             val thinkingPosition = position.toFen()
             aiThinking = true
             val response = withContext(Dispatchers.Default) {
@@ -245,8 +250,13 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 playAgainstAi = !playAgainstAi
                 resetGame()
             }) { Text(if (playAgainstAi) "Vs AI" else "Local", color = ChessBrass, fontSize = 10.sp) }
-            if (playAgainstAi) TextButton(onClick = { aiDifficulty = aiDifficulty % 8 + 1; resetGame() }) {
-                Text("Level $aiDifficulty", color = ChessBrass, fontSize = 10.sp)
+            if (playAgainstAi) {
+                TextButton(onClick = { humanPlaysWhite = !humanPlaysWhite; resetGame(); saveGame() }) {
+                    Text(if (humanPlaysWhite) "Play White" else "Play Black", color = ChessBrass, fontSize = 10.sp)
+                }
+                TextButton(onClick = { aiDifficulty = aiDifficulty % 8 + 1; resetGame() }) {
+                    Text("Level $aiDifficulty", color = ChessBrass, fontSize = 10.sp)
+                }
             }
             TextButton(onClick = {
                 val nextIndex = (ChessClockPresets.indexOf(selectedClock) + 1) % ChessClockPresets.size
@@ -270,7 +280,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 insufficientMaterial -> "Draw by insufficient material"
                 aiThinking -> "BoardMaster is thinking…"
                 checked -> if (position.whiteToMove) "White to move · Check" else "Black to move · Check"
-                else -> if (position.whiteToMove) "White to move" else if (playAgainstAi) "BoardMaster to move" else "Black to move"
+                else -> if (playAgainstAi && position.whiteToMove != humanPlaysWhite) "BoardMaster to move" else if (position.whiteToMove) "White to move" else "Black to move"
             },
             color = if (gameOver || checked) ChessBrass else ChessPaper,
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold
@@ -304,7 +314,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         Box(
                             modifier = Modifier.weight(1f).aspectRatio(1f)
                                 .background(cellColor)
-                                .clickable(enabled = !gameOver && !aiThinking && !(playAgainstAi && !position.whiteToMove)) {
+                                .clickable(enabled = !gameOver && !aiThinking && (!playAgainstAi || position.whiteToMove == humanPlaysWhite)) {
                                     val chosenMove = selectedMoves.firstOrNull { it.to == square }
                                     when {
                                         chosenMove != null -> {
