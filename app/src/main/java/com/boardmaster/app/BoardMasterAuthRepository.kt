@@ -5,12 +5,14 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.realtime.Realtime
 
 object BoardMasterSupabase {
     val client = createSupabaseClient(
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
     ) {
+        install(Realtime)
         install(Auth) {
             alwaysAutoRefresh = true
             autoLoadFromStorage = true
