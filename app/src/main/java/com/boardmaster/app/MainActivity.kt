@@ -455,6 +455,7 @@ private fun StatisticsScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var filter by remember { mutableStateOf("All") }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var selectedRecord by remember { mutableStateOf<com.boardmaster.app.records.LocalGameRecord?>(null) }
     var refresh by remember { mutableStateOf(0) }
     val records = remember(context, refresh) { LocalGameRecords.all(context) }
     val visible = records.filter { filter == "All" || it.game == filter }
@@ -485,11 +486,18 @@ private fun StatisticsScreen() {
             Text("Completed games will appear here after a result is recorded.", color = Muted, fontSize = 12.sp)
         } else {
             visible.take(8).forEach { record ->
-                StatPanel(
-                    "${record.game} · ${record.variant}",
-                    "${record.result} · ${record.finish}",
-                    "${record.moveCount} moves · ${record.mode}"
-                )
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(Panel, RoundedCornerShape(14.dp))
+                        .clickable { selectedRecord = record }
+                        .padding(15.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text("${record.game} · ${record.variant}", color = Brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("${record.result} · ${record.finish}", color = Paper, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${record.moveCount} moves · ${record.mode} · ${java.util.Date(record.timestamp)}", color = Muted, fontSize = 11.sp)
+                    Text("Tap to view move record", color = Brass, fontSize = 10.sp)
+                }
             }
         }
         TextButton(onClick = { showClearConfirm = true }, enabled = records.isNotEmpty()) { Text("Clear local game history", color = Color(0xFFE3A17B)) }
@@ -501,6 +509,26 @@ private fun StatisticsScreen() {
                 text = { Text("This permanently removes the saved local results from this device. It does not delete saved in-progress positions.") },
                 confirmButton = { TextButton(onClick = { LocalGameRecords.clear(context); refresh++; showClearConfirm = false }) { Text("Clear history") } },
                 dismissButton = { TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") } }
+            )
+        }
+        selectedRecord?.let { record ->
+            val moveText = if (record.moves.isEmpty()) {
+                "Move notation is not available for this older saved result."
+            } else {
+                record.moves.mapIndexed { index, move -> "${index + 1}. $move" }.joinToString("\n")
+            }
+            AlertDialog(
+                onDismissRequest = { selectedRecord = null },
+                title = { Text("${record.game} · ${record.variant}") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("${record.result} · ${record.finish}", color = Brass, fontWeight = FontWeight.SemiBold)
+                        Text("${record.moveCount} moves · ${record.mode}", color = Muted, fontSize = 12.sp)
+                        Text(moveText, color = Paper, fontSize = 13.sp)
+                        Text("This is saved move notation, not an animated board replay.", color = Muted, fontSize = 11.sp)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { selectedRecord = null }) { Text("Close") } }
             )
         }
     }
