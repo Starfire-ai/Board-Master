@@ -123,6 +123,7 @@ Deno.serve(async (req: Request) => {
       if (currentState.next_player_id !== user.id) return fail(403, "It is not your turn.");
       if (!Number.isInteger(ply) || ply !== expectedPly) return fail(409, "The move number is out of date.");
       if (!moveData || typeof moveData !== "object" || !nextState || typeof nextState !== "object") return fail(400, "Move data is incomplete.");
+      if (JSON.stringify(moveData).length > 1000 || JSON.stringify(nextState).length > 1200) return fail(400, "Move data is too large.");
       const otherPlayer = user.id === session.player_one_id ? session.player_two_id : session.player_one_id;
       if (Number(nextState.ply) !== ply || nextState.next_player_id !== otherPlayer) return fail(400, "The resulting position is invalid.");
       const positionField = session.game_type === "chess" ? "fen" : "token";
@@ -147,10 +148,11 @@ Deno.serve(async (req: Request) => {
       const result = ["player_one_win", "player_two_win", "draw", "abandoned"].includes(body.result) ? body.result : null;
       if (!result) return fail(400, "A valid match result is required.");
       const { data: session, error: readError } = await admin.from("game_sessions")
-        .select("id,status,player_one_id,player_two_id").eq("id", sessionId).maybeSingle();
+        .select("id,status,player_one_id,player_two_id,game_state").eq("id", sessionId).maybeSingle();
       if (readError || !session) return fail(404, "Match not found.");
       if (![session.player_one_id, session.player_two_id].includes(user.id)) return fail(403, "You are not a player in this match.");
       if (session.status !== "active") return fail(409, "This match is not active.");
+      if ((session.game_state ?? {}).next_player_id === user.id) return fail(403, "Only the player who made the final move can submit its result.");
       const { data, error } = await admin.from("game_sessions").update({
         status: "completed", result, finished_at: new Date().toISOString(), updated_at: new Date().toISOString(),
       }).eq("id", sessionId).eq("status", "active").select("id,status,result,finished_at").maybeSingle();
