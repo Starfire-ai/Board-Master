@@ -123,11 +123,13 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
             }
         } else {
             val token = gameState?.optString("token").orEmpty()
+            val sessionRules = rulesFor(updatedSession.optString("variant"))
             if (token.isNotBlank() && token != draughtsPosition.toOnlineToken()) {
-                runCatching { parseOnlineDraughtsToken(token, rulesFor(updatedSession.optString("variant"))) }
+                runCatching { parseOnlineDraughtsToken(token, sessionRules) }
                     .onSuccess { draughtsPosition = it }
-            } else if (token.isBlank() && draughtsPosition.size != rulesFor(updatedSession.optString("variant")).boardSize) {
-                draughtsPosition = DraughtsPosition.initial(rulesFor(updatedSession.optString("variant")))
+            } else if (token.isBlank()) {
+                val initial = DraughtsPosition.initial(sessionRules)
+                if (initial.toOnlineToken() != draughtsPosition.toOnlineToken()) draughtsPosition = initial
             }
         }
         refreshCount++
