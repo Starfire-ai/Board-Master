@@ -1,6 +1,7 @@
 package com.boardmaster.app.chess
 
 import com.boardmaster.app.settings.loadBoardPalette
+import com.boardmaster.app.records.LocalGameRecords
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
@@ -113,6 +114,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     var playAgainstAi by remember { mutableStateOf(prefs.getBoolean("vs_ai", false)) }
     var aiDifficulty by remember { mutableStateOf(prefs.getInt("ai_level", 3).coerceIn(1, 8)) }
     var aiThinking by remember { mutableStateOf(false) }
+    var resultRecorded by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves()
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -125,6 +127,36 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val canClaimDraw = ChessDrawRules.isThreefoldRepetition(positions) || ChessDrawRules.canClaimFiftyMoveDraw(position)
     val automaticDraw = stalemate || fivefoldDraw || seventyFiveMoveDraw || insufficientMaterial
     val gameOver = checkmate || automaticDraw || drawClaimed || agreedDraw || resignedBy != null || flaggedOut != null
+
+    LaunchedEffect(gameOver) {
+        if (gameOver && !resultRecorded) {
+            val result = when {
+                checkmate -> if (position.whiteToMove) "Black win" else "White win"
+                flaggedOut == true -> "Black win"
+                flaggedOut == false -> "White win"
+                resignedBy == true -> "Black win"
+                resignedBy == false -> "White win"
+                else -> "Draw"
+            }
+            val finish = when {
+                checkmate -> "Checkmate"
+                flaggedOut != null -> "Time"
+                resignedBy != null -> "Resignation"
+                drawClaimed -> "Claimed draw"
+                agreedDraw -> "Agreement"
+                stalemate -> "Stalemate"
+                fivefoldDraw -> "Fivefold repetition"
+                seventyFiveMoveDraw -> "75-move rule"
+                insufficientMaterial -> "Insufficient material"
+                else -> "Draw"
+            }
+            LocalGameRecords.record(
+                context, "Chess", "Standard", result, finish, moves.size,
+                if (playAgainstAi) "AI" else "Local"
+            )
+            resultRecorded = true
+        }
+    }
 
     fun saveGame() {
         if (!settingsPrefs.getBoolean("save_local_history", true)) {
@@ -145,6 +177,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
         moves.clear(); selected = null; promotionMove = null; drawClaimed = false
         drawOfferBy = null; agreedDraw = false; resignedBy = null; flaggedOut = null
         aiThinking = false
+        resultRecorded = false
         whiteSeconds = selectedClock?.seconds ?: 0
         blackSeconds = selectedClock?.seconds ?: 0
         clockStarted = selectedClock != null
