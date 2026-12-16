@@ -190,9 +190,9 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
                 Screen.CREATE_ACCOUNT, Screen.SIGN_IN -> {
                     Text(
-                        if (screen == Screen.CREATE_ACCOUNT && guest && !guestEmailSubmitted)
+                        if (screen == Screen.CREATE_ACCOUNT && guest && userId != null && !guestEmailSubmitted)
                             "Keep this guest identity. Submit your email first, open the confirmation link, then return here to set a password."
-                        else if (screen == Screen.CREATE_ACCOUNT && guest)
+                        else if (screen == Screen.CREATE_ACCOUNT && guest && userId != null)
                             "After confirming your email, set a password. Your existing guest identity is retained."
                         else if (screen == Screen.CREATE_ACCOUNT)
                             "Create a BoardMaster account with your email address and password."
@@ -205,7 +205,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         colors = fieldColors()
                     )
-                    if (screen == Screen.SIGN_IN || !guest || guestEmailSubmitted) {
+                    if (screen == Screen.SIGN_IN || !guest || userId == null || guestEmailSubmitted) {
                         OutlinedTextField(
                             value = password, onValueChange = { password = it },
                             modifier = Modifier.fillMaxWidth(), label = { Text("Password") },
@@ -216,12 +216,12 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                     }
                     val actionLabel = when {
                         screen == Screen.SIGN_IN -> "Sign In"
-                        guest && !guestEmailSubmitted -> "Send Verification Email"
+                        guest && userId != null && !guestEmailSubmitted -> "Send Verification Email"
                         guest -> "Set Password"
                         else -> "Create Account"
                     }
                     PrimaryAction(actionLabel, busy) {
-                        val needsEmail = screen == Screen.CREATE_ACCOUNT && guest && !guestEmailSubmitted
+                        val needsEmail = screen == Screen.CREATE_ACCOUNT && guest && userId != null && !guestEmailSubmitted
                         if (email.isBlank() || (!needsEmail && password.length < 6)) {
                             notice = if (needsEmail) "Enter your email address."
                                 else "Enter a valid email and a password of at least 6 characters."
@@ -229,7 +229,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                             scope.launch {
                                 busy = true
                                 notice = null
-                                if (screen == Screen.CREATE_ACCOUNT && guest && !guestEmailSubmitted) {
+                                if (screen == Screen.CREATE_ACCOUNT && guest && userId != null && !guestEmailSubmitted) {
                                     runCatching { authRepository.requestGuestAccountEmail(email) }
                                         .onSuccess { linkedId ->
                                             userId = linkedId
@@ -237,7 +237,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                                             notice = "Verification email sent. Open its confirmation link, then return to BoardMaster and set your password."
                                         }
                                         .onFailure { notice = friendlyError(it) }
-                                } else if (screen == Screen.CREATE_ACCOUNT && guest) {
+                                } else if (screen == Screen.CREATE_ACCOUNT && guest && userId != null) {
                                     runCatching { authRepository.setGuestAccountPassword(password) }
                                         .onSuccess {
                                             userId = it
