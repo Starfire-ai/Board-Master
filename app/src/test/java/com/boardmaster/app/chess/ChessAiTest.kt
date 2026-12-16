@@ -20,7 +20,7 @@ class ChessAiTest {
         for (level in 1..8) {
             val response = ChessAi.bestMove(position, level)
             assertNotNull("No move at level $level", response)
-            assertTrue(position.legalMoves().contains(response))
+            assertTrue(position.legalMoves().contains(response!!))
         }
     }
 }
