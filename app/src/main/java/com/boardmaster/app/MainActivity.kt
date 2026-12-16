@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,10 +45,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
@@ -107,6 +110,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var selectedGame by remember { mutableStateOf<String?>(null) }
+    var showGameAccess by remember { mutableStateOf(false) }
     var updateAvailable by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -304,31 +308,40 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                     SettingsScreen(onBack = { screen = Screen.GAMES })
                 }
                 Screen.GAMES -> {
-                    Text("Signed in as " + if (guest) "guest" else "registered player", color = Muted, fontSize = 13.sp)
-                    Text("SELECT A GAME", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    GameTile("Chess", "Classic strategy · 8 × 8", "♟") { selectedGame = "Chess"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.CHESS }
-                    GameTile("Draughts", "Captures, kings and variants", "◈") { selectedGame = "Draughts"; screen = if (userId == null) Screen.GAME_ENTRY else Screen.DRAUGHTS }
-
-                    Spacer(modifier = Modifier.weight(1f))
-                    SecondaryAction("Settings") { screen = Screen.SETTINGS }
-                    if (guest) SecondaryAction("Create an account and keep this guest identity") {
-                        screen = Screen.CREATE_ACCOUNT
+                    Spacer(modifier = Modifier.weight(0.35f))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("♛", color = Brass, fontSize = 58.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "BOARDMASTER",
+                            color = Paper,
+                            fontSize = 29.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Text(
+                            "SELECT YOUR GAME",
+                            color = Brass,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 3.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(0.25f))
+                    GameTile("CHESS", "♞", "♟", "♜") {
+                        selectedGame = "Chess"
                         notice = null
+                        showGameAccess = true
                     }
-                    SecondaryAction("Sign Out") {
-                        scope.launch {
-                            busy = true
-                            runCatching { authRepository.signOut() }
-                                .onSuccess {
-                                    userId = null
-                                    guest = false
-                                    selectedGame = null
-                                    screen = Screen.GAMES
-                                }
-                                .onFailure { notice = friendlyError(it) }
-                            busy = false
-                        }
+                    GameTile("CHECKERS", "●", "◉", "●") {
+                        selectedGame = "Draughts"
+                        notice = null
+                        showGameAccess = true
                     }
+                    Spacer(modifier = Modifier.weight(0.6f))
                 }
             }
 
@@ -336,6 +349,60 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 TextButton(onClick = { screen = Screen.SETTINGS }) {
                     Text("A BoardMaster update is available · Open Settings", color = Brass)
                 }
+            }
+            if (showGameAccess && selectedGame != null) {
+                AlertDialog(
+                    onDismissRequest = { showGameAccess = false },
+                    containerColor = Panel,
+                    titleContentColor = Paper,
+                    textContentColor = Muted,
+                    title = {
+                        Text(
+                            selectedGame!!.uppercase(),
+                            color = Brass,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp
+                        )
+                    },
+                    text = { Text("Choose how you want to play.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showGameAccess = false
+                            if (userId != null) {
+                                screen = gameScreen(selectedGame)
+                            } else {
+                                scope.launch {
+                                    busy = true
+                                    notice = null
+                                    runCatching { authRepository.continueAsGuest() }
+                                        .onSuccess {
+                                            userId = it
+                                            guest = true
+                                            screen = gameScreen(selectedGame)
+                                        }
+                                        .onFailure { notice = friendlyError(it) }
+                                    busy = false
+                                }
+                            }
+                        }) {
+                            Text("Play as Guest", color = Brass, fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        Column(horizontalAlignment = Alignment.End) {
+                            TextButton(onClick = {
+                                showGameAccess = false
+                                screen = Screen.SIGN_IN
+                                notice = null
+                            }) { Text("Sign In", color = Paper) }
+                            TextButton(onClick = {
+                                showGameAccess = false
+                                screen = Screen.CREATE_ACCOUNT
+                                notice = null
+                            }) { Text("Create Account", color = Paper) }
+                        }
+                    }
+                )
             }
             notice?.let { Text(it, color = Brass, fontSize = 12.sp) }
             if (busy) {
@@ -379,26 +446,48 @@ private fun SecondaryAction(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun GameTile(title: String, subtitle: String, mark: String, onClick: () -> Unit) {
+private fun GameTile(
+    title: String,
+    emblem: String,
+    leftPiece: String,
+    rightPiece: String,
+    onClick: () -> Unit
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick).padding(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(172.dp)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFF163C9B), Color(0xFF07142F), Color(0xFF38220A))
+                ),
+                RoundedCornerShape(22.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+            Text("PLAY  •  LEARN  •  IMPROVE", color = Color(0xFFF0C45A), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("Tap to continue", color = Color(0xFFD6DEEF), fontSize = 11.sp)
+        }
         Box(
-            modifier = Modifier.background(TileBlue, RoundedCornerShape(14.dp))
-                .padding(horizontal = 17.dp, vertical = 14.dp),
+            modifier = Modifier
+                .background(Color(0x332A64FF), RoundedCornerShape(18.dp))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(mark, color = Brass, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(leftPiece, color = Color(0xFFF4D27A), fontSize = 42.sp, fontWeight = FontWeight.Bold)
+                Text(emblem, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                Text(rightPiece, color = Color(0xFFCBD5E8), fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = Paper, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(subtitle, color = Muted, fontSize = 12.sp)
-        }
-        Text("›", color = Brass, fontSize = 26.sp)
     }
 }
 
