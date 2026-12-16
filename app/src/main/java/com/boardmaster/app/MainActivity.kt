@@ -172,23 +172,10 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 Screen.WELCOME -> {
                     Text("Play first. Create an account when you need online features.", color = Muted, fontSize = 14.sp)
                     PrimaryAction("Continue as Guest", busy) {
-                        scope.launch {
-                            busy = true
-                            notice = null
-                            runCatching { authRepository.continueAsGuest() }
-                                .onSuccess {
-                                    userId = it
-                                    guest = true
-                                    screen = Screen.GAMES
-                                }
-                                .onFailure {
-                                    userId = null
-                                    guest = true
-                                    screen = Screen.GAMES
-                                    notice = "Offline guest play is ready. Sign in later to use online features."
-                                }
-                            busy = false
-                        }
+                        userId = null
+                        guest = true
+                        screen = Screen.GAMES
+                        notice = "Playing locally as a guest. Sign in when you want online features."
                     }
                     SecondaryAction("Create Account") { screen = Screen.CREATE_ACCOUNT; notice = null }
                     SecondaryAction("Sign In") { screen = Screen.SIGN_IN; notice = null }
@@ -289,23 +276,10 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                         }
                     } else {
                         PrimaryAction("Continue as Guest", busy) {
-                            scope.launch {
-                                busy = true
-                                notice = null
-                                runCatching { authRepository.continueAsGuest() }
-                                    .onSuccess {
-                                        userId = it
-                                        guest = true
-                                        screen = gameScreen(selectedGame)
-                                    }
-                                    .onFailure {
-                                        userId = null
-                                        guest = true
-                                        screen = gameScreen(selectedGame)
-                                        notice = "Offline guest play is ready. Sign in later to use online features."
-                                    }
-                                busy = false
-                            }
+                            userId = null
+                            guest = true
+                            screen = gameScreen(selectedGame)
+                            notice = "Playing locally as a guest. Sign in when you want online features."
                         }
                         SecondaryAction("Sign In") { screen = Screen.SIGN_IN; notice = null }
                         SecondaryAction("Create Account") { screen = Screen.CREATE_ACCOUNT; notice = null }
@@ -406,23 +380,10 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                             if (userId != null) {
                                 screen = gameScreen(selectedGame)
                             } else {
-                                scope.launch {
-                                    busy = true
-                                    notice = null
-                                    runCatching { authRepository.continueAsGuest() }
-                                        .onSuccess {
-                                            userId = it
-                                            guest = true
-                                            screen = gameScreen(selectedGame)
-                                        }
-                                        .onFailure {
-                                            userId = null
-                                            guest = true
-                                            screen = gameScreen(selectedGame)
-                                            notice = "Offline guest play is ready. Sign in later to use online features."
-                                        }
-                                    busy = false
-                                }
+                                userId = null
+                                guest = true
+                                screen = gameScreen(selectedGame)
+                                notice = "Playing locally as a guest. Sign in when you want online features."
                             }
                         }) {
                             Text("Play as Guest", color = Brass, fontWeight = FontWeight.Bold)
