@@ -96,7 +96,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     }
     var selected by remember { mutableStateOf<Int?>(null) }
     var promotionMove by remember { mutableStateOf<ChessMove?>(null) }
-    var boardFlipped by remember { mutableStateOf(false) }
+    var boardFlipped by remember { mutableStateOf(!prefs.getBoolean("human_white", true)) }
     var drawClaimed by remember { mutableStateOf(false) }
     var drawOfferBy by remember { mutableStateOf<Boolean?>(null) }
     var agreedDraw by remember { mutableStateOf(false) }
@@ -250,10 +250,11 @@ fun ChessGameScreen(onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             TextButton(onClick = {
                 playAgainstAi = !playAgainstAi
+                boardFlipped = playAgainstAi && !humanPlaysWhite
                 resetGame()
             }) { Text(if (playAgainstAi) "Vs AI" else "Local", color = ChessBrass, fontSize = 10.sp) }
             if (playAgainstAi) {
-                TextButton(onClick = { humanPlaysWhite = !humanPlaysWhite; resetGame(); saveGame() }) {
+                TextButton(onClick = { humanPlaysWhite = !humanPlaysWhite; boardFlipped = !humanPlaysWhite; resetGame(); saveGame() }) {
                     Text(if (humanPlaysWhite) "Play White" else "Play Black", color = ChessBrass, fontSize = 10.sp)
                 }
                 TextButton(onClick = { aiDifficulty = aiDifficulty % 8 + 1; resetGame() }) {
