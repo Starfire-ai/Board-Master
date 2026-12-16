@@ -73,6 +73,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val palette = remember(context) { loadBoardPalette(context, "chess") }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
+    val settingsPrefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
     val restoredPositions = remember(prefs) {
         prefs.getString("positions", null)?.split('\n')
             ?.mapNotNull { fen -> runCatching { ChessPosition.fromFen(fen) }.getOrNull() }
@@ -338,7 +339,10 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 }
                 else -> OutlinedAction("Withdraw draw offer", enabled = true) { drawOfferBy = null }
             }
-            OutlinedAction("Resign", enabled = true) { confirmResign = true }
+            OutlinedAction("Resign", enabled = true) {
+                    if (settingsPrefs.getBoolean("confirm_resign", true)) confirmResign = true
+                    else resignedBy = position.whiteToMove
+                }
         }
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
