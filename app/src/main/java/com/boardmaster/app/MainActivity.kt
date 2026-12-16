@@ -594,7 +594,8 @@ private fun ReplayBoard(record: LocalGameRecord, frameIndex: Int) {
                     ) {
                         if (piece != '.') {
                             val label = if (isChess) glyphs[piece] ?: "" else if (piece.isUpperCase()) "♛" else "●"
-                            Text(label, color = if (piece.isUpperCase()) Color(0xFFF8F4EA) else Color(0xFF18202A),
+                            val whitePiece = if (isChess) piece.isUpperCase() else piece.lowercaseChar() == 'w'
+                            Text(label, color = if (whitePiece) Color(0xFFF8F4EA) else Color(0xFF18202A),
                                 fontSize = if (size == 10) 13.sp else 19.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -607,21 +608,25 @@ private fun ReplayBoard(record: LocalGameRecord, frameIndex: Int) {
 @Composable
 private fun AwardsScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val chess = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
-    val draughts = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
-    val chessMoves = remember(chess) { chess.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
-    val checkersMoves = remember(draughts) { draughts.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    val records = remember(context) { LocalGameRecords.all(context) }
     var filter by remember { mutableStateOf("All") }
+    val chess = records.filter { it.game == "Chess" }
+    val checkers = records.filter { it.game == "Checkers" }
+    val chessAiWins = chess.count { it.mode == "AI" && it.playerOutcome == "Win" }
+    val checkersAiWins = checkers.count { it.mode == "AI" && it.playerOutcome == "Win" }
+    val allAiWins = records.count { it.mode == "AI" && it.playerOutcome == "Win" }
     val awards = listOf(
-        Triple("Chess · First step", chessMoves >= 1, "Record your first Chess move."),
-        Triple("Chess · Getting started", chessMoves >= 10, "Record 10 Chess moves."),
-        Triple("Chess · Club regular", chessMoves >= 50, "Record 50 Chess moves."),
-        Triple("Chess · Dedicated player", chessMoves >= 100, "Record 100 Chess moves."),
-        Triple("Checkers · First step", checkersMoves >= 1, "Record your first Checkers move."),
-        Triple("Checkers · Getting started", checkersMoves >= 10, "Record 10 Checkers moves."),
-        Triple("Checkers · Club regular", checkersMoves >= 50, "Record 50 Checkers moves."),
-        Triple("Checkers · Dedicated player", checkersMoves >= 100, "Record 100 Checkers moves.")
+        Triple("All · First finish", records.isNotEmpty(), "Complete your first recorded game."),
+        Triple("All · Ten finished games", records.size >= 10, "Complete 10 recorded games."),
+        Triple("Chess · First finish", chess.isNotEmpty(), "Complete a Chess game."),
+        Triple("Chess · Five finished games", chess.size >= 5, "Complete 5 Chess games."),
+        Triple("Chess · First AI victory", chessAiWins >= 1, "Win a completed Chess game against the AI."),
+        Triple("Checkers · First finish", checkers.isNotEmpty(), "Complete a Checkers game."),
+        Triple("Checkers · Five finished games", checkers.size >= 5, "Complete 5 Checkers games."),
+        Triple("Checkers · First AI victory", checkersAiWins >= 1, "Win a completed Checkers game against the AI."),
+        Triple("AI · Five victories", allAiWins >= 5, "Win 5 completed games against the AI.")
     )
+    val visibleAwards = awards.filter { filter == "All" || it.first.startsWith("$filter ·") }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("ACHIEVEMENTS", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -631,11 +636,11 @@ private fun AwardsScreen() {
                 }
             }
         }
-        Text("${awards.count { it.second }} of ${awards.size} activity milestones unlocked", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        awards.filter { filter == "All" || it.first.startsWith(filter) }.forEach { award ->
+        Text("${visibleAwards.count { it.second }} of ${visibleAwards.size} achievements unlocked", color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        visibleAwards.forEach { award ->
             AchievementTile(award.first, award.second, award.third)
         }
-        Text("Milestones are calculated from saved move counts on this device. Competitive achievements will be added with completed-game results and online ratings.", color = Muted, fontSize = 12.sp)
+        Text("Achievements are calculated from completed games saved on this device. AI victories count only when your playing side is known. Online and cross-device achievement sync is not connected yet.", color = Muted, fontSize = 12.sp)
     }
 }
 @Composable
