@@ -36,7 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.boardmaster.app.BoardMasterSupabase
+import com.boardmaster.app.BoardMasterAuthRepository
 import com.boardmaster.app.GameFeedback
 import com.boardmaster.app.chess.ChessMove
 import com.boardmaster.app.chess.ChessPosition
@@ -47,8 +47,6 @@ import com.boardmaster.app.draughts.DraughtsPosition
 import com.boardmaster.app.draughts.DraughtsRuleset
 import com.boardmaster.app.draughts.DraughtsSide
 import com.boardmaster.app.draughts.DraughtsVariants
-import io.github.jan.supabase.gotrue.gotrue
-import io.github.jan.supabase.gotrue.currentSessionOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -85,7 +83,7 @@ private fun parseOnlineDraughtsToken(token: String, rules: DraughtsRuleset): Dra
 fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val userId = BoardMasterSupabase.client.gotrue.currentSessionOrNull()?.user?.id.orEmpty()
+    val userId = BoardMasterAuthRepository().currentUserId().orEmpty()
     var session by remember(sessionId) { mutableStateOf<JSONObject?>(null) }
     var chessPosition by remember(sessionId) { mutableStateOf(ChessPosition.initial()) }
     var draughtsPosition by remember(sessionId) { mutableStateOf(DraughtsPosition.initial(DraughtsVariants.ENGLISH)) }
