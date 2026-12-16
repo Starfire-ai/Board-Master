@@ -21,6 +21,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.boardmaster.app.records.LocalGameRecords
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -106,15 +107,14 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        SettingsSection("PIECE APPEARANCE", "Piece-set options") {
-            SettingsInfo("Current set", "Standard Unicode pieces")
-            Text("Alternative piece artwork and piece shadows are not connected yet. This screen will not save inactive choices.", color = SettingsMuted, fontSize = 11.sp)
+        SettingsSection("PIECE APPEARANCE", "Choose how pieces are displayed in both games") {
+            PreferenceChoice(prefs, "piece_style", "Classic", listOf("Classic", "Letter"))
+            Text("Classic uses traditional chess symbols and crowned draughts pieces. Letter uses clear piece initials.", color = SettingsMuted, fontSize = 11.sp)
         }
 
-        SettingsSection("SOUND", "Audio and tactile feedback") {
-            SettingsInfo("Game sounds", "Not yet implemented")
-            SettingsInfo("Haptic feedback", "Not yet implemented")
-            Text("No sound or vibration preference is shown as active until the game screens support it.", color = SettingsMuted, fontSize = 11.sp)
+        SettingsSection("SOUND", "Local move feedback; no audio is sent online") {
+            PreferenceToggle(prefs, "game_sounds", "Game sounds", "Play a short tone after each move.", false)
+            PreferenceToggle(prefs, "haptic_feedback", "Haptic feedback", "Use a light vibration after each move.", false)
         }
 
         SettingsSection("NOTIFICATIONS", "Online activity reminders") {
@@ -129,15 +129,22 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
 
         SettingsSection("PRIVACY", "Control local data and optional activity") {
-            PreferenceToggle(prefs, "save_local_history", "Save game history", "Keep completed local games on this device.", true)
+            PreferenceToggle(prefs, "save_local_history", "Save game history", "Keep completed games and in-progress positions on this device.", true) { enabled ->
+                if (!enabled) {
+                    LocalGameRecords.clear(context)
+                    context.getSharedPreferences("boardmaster_chess_local", 0).edit().remove("positions").remove("moves").remove("completed_recorded").apply()
+                    context.getSharedPreferences("boardmaster_draughts_local", 0).edit().remove("positions").remove("moves").remove("completed_recorded").apply()
+                }
+            }
             SettingsInfo("Diagnostics", "No diagnostic data is currently shared.")
             SettingsInfo("Guest privacy", "Guest play does not require an online account. Online services require sign-in.")
         }
 
-        SettingsSection("ACCESSIBILITY", "Accessibility support") {
-            SettingsInfo("Board coordinates", "Available for Chess")
-            SettingsInfo("Legal move hints", "Available for both games")
-            SettingsInfo("High contrast, reduced motion and larger controls", "Not yet implemented")
+        SettingsSection("ACCESSIBILITY", "Adjust board visibility and control size") {
+            PreferenceToggle(prefs, "high_contrast_board", "High-contrast board", "Use stronger light and dark square contrast.", false)
+            PreferenceToggle(prefs, "large_controls", "Larger pieces and controls", "Increase piece size and primary button height.", false)
+            SettingsInfo("Board coordinates", "Controlled separately in Game Preferences for Chess.")
+            SettingsInfo("Legal move hints", "Controlled separately in Game Preferences for both games.")
         }
 
         SettingsSection("ABOUT", "BoardMaster application information") {
@@ -215,7 +222,8 @@ private fun PreferenceToggle(
     key: String,
     title: String,
     description: String,
-    default: Boolean
+    default: Boolean,
+    onChanged: ((Boolean) -> Unit)? = null
 ) {
     var enabled by remember(key) { mutableStateOf(prefs.getBoolean(key, default)) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -226,6 +234,7 @@ private fun PreferenceToggle(
         Switch(checked = enabled, onCheckedChange = {
             enabled = it
             prefs.edit().putBoolean(key, it).apply()
+            onChanged?.invoke(it)
         })
     }
 }
