@@ -293,7 +293,12 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                                         guest = true
                                         screen = gameScreen(selectedGame)
                                     }
-                                    .onFailure { notice = friendlyError(it) }
+                                    .onFailure {
+                                        userId = null
+                                        guest = true
+                                        screen = gameScreen(selectedGame)
+                                        notice = "Offline guest play is ready. Sign in later to use online features."
+                                    }
                                 busy = false
                             }
                         }
@@ -312,12 +317,19 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 Screen.STATS -> StatisticsScreen()
                 Screen.AWARDS -> AwardsScreen()
                 Screen.PROFILE -> ProfileScreen(guest = guest, userId = userId, onSignOut = {
-                    scope.launch {
-                        busy = true
-                        runCatching { authRepository.signOut() }.onSuccess {
-                            userId = null; guest = false; selectedGame = null; screen = Screen.GAMES
-                        }.onFailure { notice = friendlyError(it) }
-                        busy = false
+                    if (userId == null) {
+                        guest = false
+                        selectedGame = null
+                        screen = Screen.GAMES
+                        notice = null
+                    } else {
+                        scope.launch {
+                            busy = true
+                            runCatching { authRepository.signOut() }.onSuccess {
+                                userId = null; guest = false; selectedGame = null; screen = Screen.GAMES
+                            }.onFailure { notice = friendlyError(it) }
+                            busy = false
+                        }
                     }
                 })
                 Screen.LEARNING -> LearningScreen(onChess = { screen = Screen.CHESS }, onCheckers = { screen = Screen.DRAUGHTS })
@@ -360,7 +372,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
             }
 
-            if (userId != null && screen !in listOf(Screen.GAMES, Screen.CREATE_ACCOUNT, Screen.SIGN_IN, Screen.CHESS, Screen.DRAUGHTS)) {
+            if ((userId != null || guest) && screen !in listOf(Screen.GAMES, Screen.CREATE_ACCOUNT, Screen.SIGN_IN, Screen.CHESS, Screen.DRAUGHTS)) {
                 BottomNavigationBar(screen = screen, onNavigate = { destination -> screen = destination })
             }
             if (updateAvailable && screen != Screen.SETTINGS) {
@@ -398,7 +410,12 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                                             guest = true
                                             screen = gameScreen(selectedGame)
                                         }
-                                        .onFailure { notice = friendlyError(it) }
+                                        .onFailure {
+                                            userId = null
+                                            guest = true
+                                            screen = gameScreen(selectedGame)
+                                            notice = "Offline guest play is ready. Sign in later to use online features."
+                                        }
                                     busy = false
                                 }
                             }
