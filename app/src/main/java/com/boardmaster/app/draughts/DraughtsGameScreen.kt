@@ -265,6 +265,8 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                     position = history.last()
                     if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
                     selected = null; drawOfferBy = null; agreedDraw = false; resignedBy = null
+                    resultRecorded = false
+                    prefs.edit().putBoolean("completed_recorded", false).apply()
                     saveGame()
                 }
             }, enabled = history.size > 1 && !vsAi) { Text("Undo", color = DraughtsPaper) }
