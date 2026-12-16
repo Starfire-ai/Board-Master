@@ -53,6 +53,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
     val settingsPrefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
     val showLegalHints = settingsPrefs.getBoolean("show_legal_hints", true)
+    val highlightLastMove = settingsPrefs.getBoolean("checkers_highlight_last_move", true)
     var rules by remember { mutableStateOf(loadDraughtsRules(prefs.getString("rules", "english"))) }
     val restored = remember(prefs) { loadDraughtsHistory(prefs, rules) }
     val history = remember { mutableStateListOf<DraughtsPosition>().apply { addAll(restored) } }
@@ -178,10 +179,13 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                         val piece = position.board[square]
                         val isSelected = selected == square
                         val isTarget = showLegalHints && selectedMoves.any { it.destination == square }
+                        val previousBoard = history.getOrNull(history.lastIndex - 1)?.board
+                        val isLastMoveSquare = highlightLastMove && previousBoard != null && previousBoard[square] != position.board[square]
                         val colour = when {
                             !playable -> palette.lightSquare
                             isSelected -> DraughtsSelected
                             isTarget -> DraughtsTarget
+                            isLastMoveSquare -> Color(0x66D9A62E).compositeOver(palette.darkSquare)
                             else -> palette.darkSquare
                         }
                         Box(
