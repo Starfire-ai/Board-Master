@@ -83,8 +83,10 @@ Not started · In progress · Implemented · Testing · Verified · Blocked
 - [ ] Package the supplied BoardMaster logo artwork as the Android launcher icon (adaptive and legacy icon resources)
 
 ### Shared navigation and screens
-- [ ] Home screen with crown branding, profile/settings shortcuts, prominent Chess and Checkers cards, guest/account access, stats and achievements
-- [ ] Persistent five-destination navigation: Home, Stats, Awards, Profile, Settings
+- [ ] Opening screen exactly matching the user-approved illustrated concept: BoardMaster crown branding, “SELECT YOUR GAME”, and only two large image-led choices — CHESS and CHECKERS; no guest/account buttons, stats, achievements, profile shortcut or settings shortcut on this screen
+- [ ] On tapping either game, show a contextual access pop-up with Play as Guest, Sign In and Create Account; do not show this pop-up before a game is selected
+- [ ] After access choice, continue directly into the selected game; use one shared BoardMaster account across Chess and Checkers
+- [ ] Persistent five-destination navigation after entry: Home, Stats, Awards, Profile, Settings; keep it off the opening game-selection screen
 - [ ] Player Profile screen
 - [ ] Statistics screen with Overall / Chess / Checkers filters and separate game records
 - [ ] Achievements screen with game-specific unlocks
@@ -111,3 +113,13 @@ Not started · In progress · Implemented · Testing · Verified · Blocked
 - [ ] Separate Chess Settings and Checkers Settings
 
 Design constraints: Chess and Checkers have equal visual priority; no ads, payments, subscriptions, premium tiers or monetisation; avoid clutter during play; support smaller Android screens; keep motion subtle and consistent. The approved reference is a visual target, not evidence that any screen is already implemented.
+
+
+### Approved opening screen and access flow (locked visual/UX specification)
+- The user approved the latest illustrated opening-screen concept as the exact direction to implement.
+- Opening screen content is limited to BoardMaster branding and crown, the heading “SELECT YOUR GAME”, and two equally prominent illustrated game cards labelled “CHESS” and “CHECKERS”.
+- Do not place guest access, sign-in, create-account, statistics, achievements, profile or settings controls on the opening screen.
+- Tapping Chess or Checkers opens a pop-up for that selected game with exactly these access choices: “Play as Guest”, “Sign In” and “Create Account”.
+- After choosing an access method, enter the game the user selected.
+- Chess and Checkers use one shared BoardMaster account. Guest access remains available.
+- Treat the generated image as the visual reference for artwork, composition, colour and visual richness. Rebuild the screen as responsive, functional native Compose UI; do not use a flattened screenshot as the interface.
