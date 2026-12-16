@@ -185,7 +185,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
                             !playable -> palette.lightSquare
                             isSelected -> DraughtsSelected
                             isTarget -> DraughtsTarget
-                            isLastMoveSquare -> Color(0x66D9A62E).compositeOver(palette.darkSquare)
+                            isLastMoveSquare -> Color(0xFFD9A62E)
                             else -> palette.darkSquare
                         }
                         Box(
