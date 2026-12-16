@@ -43,12 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val BoardLight = Color(0xFFE8DCC2)
-private val BoardDark = Color(0xFF788C78)
-private val BoardSelected = Color(0xFFC5A66A)
-private val BoardHint = Color(0xFFB6C99A)
-private val ChessPaper = Color(0xFFEDE9DC)
-private val ChessMuted = Color(0xFF9EAA9F)
-private val ChessBrass = Color(0xFFC5A66A)
+private val BoardDark = Color(0xFF6B4B2E)
+private val BoardSelected = Color(0xFFD9A62E)
+private val BoardHint = Color(0xFF4D83FF)
+private val ChessPaper = Color(0xFFF5F7FC)
+private val ChessMuted = Color(0xFFAAB6CC)
+private val ChessBrass = Color(0xFFD9A62E)
 private data class ChessClockPreset(val label: String, val seconds: Int, val increment: Int)
 private val ChessClockPresets: List<ChessClockPreset?> = listOf(
     null,
@@ -293,7 +293,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF101713))) {
+            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = ChessBrass, contentColor = Color(0xFF080D1C))) {
                 Text("New game")
             }
             OutlinedAction("Undo", enabled = positions.size > 1 && selectedClock == null) {
@@ -340,7 +340,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }
             OutlinedAction("Resign", enabled = true) { confirmResign = true }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2821)), modifier = Modifier.fillMaxWidth()) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("MOVE HISTORY", color = ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 if (moves.isEmpty()) {
@@ -436,7 +436,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
 @Composable
 private fun PlayerStrip(label: String, active: Boolean, modifier: Modifier = Modifier, clock: String? = null) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(
-        containerColor = if (active) Color(0xFF29392F) else Color(0xFF1B2821)
+        containerColor = if (active) Color(0xFF1A2742) else Color(0xFF111A2E)
     )) {
         Column(Modifier.fillMaxWidth().padding(10.dp)) {
             Text(label, color = if (active) ChessBrass else ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
