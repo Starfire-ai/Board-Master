@@ -460,7 +460,7 @@ private fun StatisticsScreen() {
     var selectedRecord by remember { mutableStateOf<LocalGameRecord?>(null) }
     var replayIndex by remember { mutableIntStateOf(0) }
     var refresh by remember { mutableStateOf(0) }
-    val records = LocalGameRecords.all(context)
+    val records = remember(context, refresh) { LocalGameRecords.all(context) }
     val visible = records.filter { filter == "All" || it.game == filter }
     val chessCount = records.count { it.game == "Chess" }
     val checkersCount = records.count { it.game == "Checkers" }
@@ -507,7 +507,7 @@ private fun StatisticsScreen() {
                     Text("${record.result} · ${record.finish}", color = Paper, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Text("${record.moveCount} moves · ${record.mode} · ${java.util.Date(record.timestamp)}", color = Muted, fontSize = 11.sp)
                     record.playerOutcome?.let { Text("Your result vs AI: $it · ${record.playerSide}", color = Brass, fontSize = 11.sp) }
-                    Text("Tap to view move record", color = Brass, fontSize = 10.sp)
+                    Text("Tap to view board replay and move record", color = Brass, fontSize = 10.sp)
                 }
             }
         }
