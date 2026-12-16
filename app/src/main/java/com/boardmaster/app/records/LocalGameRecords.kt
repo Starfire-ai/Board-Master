@@ -59,7 +59,7 @@ object LocalGameRecords {
         val entry = LocalGameRecord(
             System.currentTimeMillis(), clean(game), clean(variant), clean(result),
             clean(finish), moveCount.coerceAtLeast(0), clean(mode), moves.map(::clean),
-            playerSide?.let(::clean), playerOutcome, snapshots.map(::clean)
+            playerSide?.let(::clean), playerOutcome, snapshots.map { it.replace('\n', ' ').replace('\r', ' ') }
         )
         val updated = (listOf(entry) + all(context)).take(200)
         prefs.edit().putString(KEY, updated.joinToString("\n", transform = ::encode)).apply()
