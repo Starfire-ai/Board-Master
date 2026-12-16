@@ -5,6 +5,7 @@ import com.boardmaster.app.draughts.DraughtsGameScreen
 import com.boardmaster.app.settings.SettingsScreen
 import com.boardmaster.app.settings.AppUpdateManager
 import com.boardmaster.app.settings.UpdateCheckResult
+import com.boardmaster.app.records.LocalGameRecords
 import io.github.jan.supabase.auth.handleDeeplinks
 
 import android.os.Bundle
@@ -452,13 +453,17 @@ private fun BottomNavigationBar(screen: Screen, onNavigate: (Screen) -> Unit) {
 @Composable
 private fun StatisticsScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val chess = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
-    val draughts = remember(context) { context.getSharedPreferences("boardmaster_draughts_local", 0) }
-    val chessMoves = remember(chess) { chess.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
-    val checkersMoves = remember(draughts) { draughts.getString("moves", "").orEmpty().split('\n').count { it.isNotBlank() } }
+    val records = remember(context) { LocalGameRecords.all(context) }
     var filter by remember { mutableStateOf("All") }
+    val visible = records.filter { filter == "All" || it.game == filter }
+    val chessCount = records.count { it.game == "Chess" }
+    val checkersCount = records.count { it.game == "Checkers" }
+    val draws = visible.count { it.result == "Draw" }
+    val whiteWins = visible.count { it.result == "White win" }
+    val blackWins = visible.count { it.result == "Black win" }
+
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("LOCAL ACTIVITY", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text("COMPLETED GAMES", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "Chess", "Checkers").forEach { item ->
                 TextButton(onClick = { filter = item }) {
@@ -466,9 +471,26 @@ private fun StatisticsScreen() {
                 }
             }
         }
-        if (filter == "All" || filter == "Chess") StatPanel("Chess", "$chessMoves saved moves", "Stored locally on this device")
-        if (filter == "All" || filter == "Checkers") StatPanel("Checkers", "$checkersMoves saved moves", "Stored locally on this device")
-        Text("Move totals are activity counts, not completed-game totals. Wins, losses, draws and ratings will appear after game-result recording is implemented.", color = Muted, fontSize = 12.sp)
+        StatPanel("Completed games", "${visible.size}", "Saved completed local games on this device")
+        StatPanel("White wins", "$whiteWins", "Recorded result by board colour")
+        StatPanel("Black wins", "$blackWins", "Recorded result by board colour")
+        StatPanel("Draws", "$draws", "Recorded drawn games")
+        if (filter == "All") {
+            Text("Chess: $chessCount · Checkers: $checkersCount", color = Muted, fontSize = 12.sp)
+        }
+        Text("RECENT RESULTS", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        if (visible.isEmpty()) {
+            Text("Completed games will appear here after a result is recorded.", color = Muted, fontSize = 12.sp)
+        } else {
+            visible.take(8).forEach { record ->
+                StatPanel(
+                    "${record.game} · ${record.variant}",
+                    "${record.result} · ${record.finish}",
+                    "${record.moveCount} moves · ${record.mode}"
+                )
+            }
+        }
+        Text("Results are stored locally. White/Black counts describe the board result, not a player win/loss record. Online ratings and cross-device history are not yet connected.", color = Muted, fontSize = 12.sp)
     }
 }
 
