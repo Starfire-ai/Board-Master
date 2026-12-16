@@ -31,8 +31,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          for tag in v0.1.233 v0.1.235; do
-            if gh release view "$tag" --repo "$REPOSITORY" >/dev/null 2>&1; then
-              gh release delete "$tag" --repo "$REPOSITORY" --cleanup-tag --yes
-            fi
+          gh release list --repo "$REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' |
+          while read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "Removing unapproved development release $tag"
+            gh release delete "$tag" --repo "$REPOSITORY" --cleanup-tag --yes
           done
