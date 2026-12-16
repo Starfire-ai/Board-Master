@@ -181,7 +181,12 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                                     guest = true
                                     screen = Screen.GAMES
                                 }
-                                .onFailure { notice = friendlyError(it) }
+                                .onFailure {
+                                    userId = null
+                                    guest = true
+                                    screen = Screen.GAMES
+                                    notice = "Offline guest play is ready. Sign in later to use online features."
+                                }
                             busy = false
                         }
                     }
