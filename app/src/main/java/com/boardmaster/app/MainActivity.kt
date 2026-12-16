@@ -464,6 +464,10 @@ private fun StatisticsScreen() {
     val draws = visible.count { it.result == "Draw" }
     val whiteWins = visible.count { it.result == "White win" }
     val blackWins = visible.count { it.result == "Black win" }
+    val aiGames = visible.filter { it.mode == "AI" && it.playerOutcome != null }
+    val aiWins = aiGames.count { it.playerOutcome == "Win" }
+    val aiLosses = aiGames.count { it.playerOutcome == "Loss" }
+    val aiDraws = aiGames.count { it.playerOutcome == "Draw" }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("COMPLETED GAMES", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -478,6 +482,9 @@ private fun StatisticsScreen() {
         StatPanel("White wins", "$whiteWins", "Recorded result by board colour")
         StatPanel("Black wins", "$blackWins", "Recorded result by board colour")
         StatPanel("Draws", "$draws", "Recorded drawn games")
+        if (aiGames.isNotEmpty()) {
+            StatPanel("Your AI record", "$aiWins wins · $aiLosses losses · $aiDraws draws", "Calculated from the side you controlled in completed AI games")
+        }
         if (filter == "All") {
             Text("Chess: $chessCount · Checkers: $checkersCount", color = Muted, fontSize = 12.sp)
         }
@@ -496,12 +503,13 @@ private fun StatisticsScreen() {
                     Text("${record.game} · ${record.variant}", color = Brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text("${record.result} · ${record.finish}", color = Paper, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Text("${record.moveCount} moves · ${record.mode} · ${java.util.Date(record.timestamp)}", color = Muted, fontSize = 11.sp)
+                    record.playerOutcome?.let { Text("Your result vs AI: $it · ${record.playerSide}", color = Brass, fontSize = 11.sp) }
                     Text("Tap to view move record", color = Brass, fontSize = 10.sp)
                 }
             }
         }
         TextButton(onClick = { showClearConfirm = true }, enabled = records.isNotEmpty()) { Text("Clear local game history", color = Color(0xFFE3A17B)) }
-        Text("Results are stored locally. White/Black counts describe the board result, not a player win/loss record. Online ratings and cross-device history are not yet connected.", color = Muted, fontSize = 12.sp)
+        Text("White/Black totals describe board colours. The AI record is shown separately only when the app knows which side you controlled. Local two-player results are not treated as personal wins or losses. Online ratings and cross-device history are not yet connected.", color = Muted, fontSize = 12.sp)
         if (showClearConfirm) {
             AlertDialog(
                 onDismissRequest = { showClearConfirm = false },
