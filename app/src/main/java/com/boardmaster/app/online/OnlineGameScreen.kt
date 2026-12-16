@@ -94,6 +94,7 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
     var draughtsPosition by remember(sessionId) { mutableStateOf(DraughtsPosition.initial(DraughtsVariants.ENGLISH)) }
     var selectedSquare by remember(sessionId) { mutableStateOf<Int?>(null) }
     var pendingPromotion by remember(sessionId) { mutableStateOf<List<ChessMove>?>(null) }
+    var confirmResign by remember(sessionId) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var refreshCount by remember { mutableIntStateOf(0) }
@@ -419,6 +420,11 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
                     }
                 }) { Text("Cancel waiting match", color = Color(0xFFE5A47C)) }
             }
+            if (status == "active") {
+                TextButton(onClick = { confirmResign = true }, enabled = !busy) {
+                    Text("Resign match", color = Color(0xFFE5A47C))
+                }
+            }
             if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = LiveBrass, strokeWidth = 2.dp)
                 Text("Sending move…", color = LiveMuted, fontSize = 11.sp)
@@ -426,6 +432,27 @@ fun OnlineGameScreen(sessionId: String, onBack: () -> Unit) {
             if (notice.isNotBlank()) Text(notice, color = Color(0xFFE5A47C), fontSize = 11.sp)
             Text("Unrated match · Move legality is checked on this device; the server enforces account, player, turn and move-order checks.", color = LiveMuted, fontSize = 10.sp)
         }
+    }
+
+    if (confirmResign) {
+        AlertDialog(
+            onDismissRequest = { confirmResign = false },
+            title = { Text("Resign this match?") },
+            text = { Text("Your opponent will be recorded as the winner.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmResign = false
+                    scope.launch {
+                        busy = true
+                        runCatching { OnlineGameApi.call(context, "resign", mapOf("session_id" to sessionId)) }
+                            .onSuccess { runCatching { refreshMatch() } }
+                            .onFailure { notice = it.message ?: "Could not resign this match." }
+                        busy = false
+                    }
+                }) { Text("Resign", color = Color(0xFFE5A47C)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmResign = false }) { Text("Keep playing") } }
+        )
     }
 
     pendingPromotion?.let { options ->
