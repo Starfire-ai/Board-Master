@@ -5,7 +5,9 @@ import com.boardmaster.app.draughts.DraughtsGameScreen
 import com.boardmaster.app.settings.SettingsScreen
 import com.boardmaster.app.settings.AppUpdateManager
 import com.boardmaster.app.settings.UpdateCheckResult
-import com.boardmaster.app.records.LocalGameRecords
+import com.boardmaster.app.records.LocalGameRecord
+import com.boardmaster.app.online.OnlineLobbyScreen
+import com.boardmaster.app.online.OnlineGameScreens
 import com.boardmaster.app.records.LocalGameRecord
 import io.github.jan.supabase.auth.handleDeeplinks
 
@@ -99,7 +101,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, HOME, CHESS, DRAUGHTS, STATS, AWARDS, PROFILE, LEARNING, SETTINGS }
+private enum class Screen { WELCOME, CREATE_ACCOUNT, SIGN_IN, GAMES, GAME_ENTRY, HOME, CHESS, DRAUGHTS, ONLINE, ONLINE_GAME, STATS, AWARDS, PROFILE, LEARNING, SETTINGS }
 
 @Composable
 private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Boolean) {
@@ -112,6 +114,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var selectedGame by remember { mutableStateOf<String?>(null) }
+    var onlineSessionId by remember { mutableStateOf("") }
     var showGameAccess by remember { mutableStateOf(false) }
     var updateAvailable by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -157,6 +160,8 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                             Screen.HOME -> "Your strategy room."
                             Screen.CHESS -> "Chess."
                             Screen.DRAUGHTS -> "Checkers."
+                            Screen.ONLINE -> "Online play."
+                            Screen.ONLINE_GAME -> "Live match."
                             Screen.STATS -> "Statistics."
                             Screen.AWARDS -> "Achievements."
                             Screen.PROFILE -> "Player profile."
@@ -292,10 +297,13 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 Screen.HOME -> HomeHub(
                     onChess = { selectedGame = "Chess"; screen = Screen.CHESS },
                     onCheckers = { selectedGame = "Draughts"; screen = Screen.DRAUGHTS },
-                    onLearn = { screen = Screen.LEARNING }
+                    onLearn = { screen = Screen.LEARNING },
+                    onOnline = { screen = Screen.ONLINE }
                 )
                 Screen.CHESS -> ChessGameScreen(onBack = { screen = Screen.HOME })
                 Screen.DRAUGHTS -> DraughtsGameScreen(onBack = { screen = Screen.HOME })
+                Screen.ONLINE -> OnlineLobbyScreen(guest = guest, onBack = { screen = Screen.HOME }, onOpenGame = { id -> onlineSessionId = id; screen = Screen.ONLINE_GAME })
+                Screen.ONLINE_GAME -> OnlineGameScreen(sessionId = onlineSessionId, onBack = { screen = Screen.ONLINE })
                 Screen.STATS -> StatisticsScreen()
                 Screen.AWARDS -> AwardsScreen()
                 Screen.PROFILE -> ProfileScreen(guest = guest, userId = userId, onSignOut = {
@@ -354,7 +362,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
             }
 
-            if ((userId != null || guest) && screen !in listOf(Screen.GAMES, Screen.CREATE_ACCOUNT, Screen.SIGN_IN, Screen.CHESS, Screen.DRAUGHTS)) {
+            if ((userId != null || guest) && screen !in listOf(Screen.GAMES, Screen.CREATE_ACCOUNT, Screen.SIGN_IN, Screen.CHESS, Screen.DRAUGHTS, Screen.ONLINE_GAME)) {
                 BottomNavigationBar(screen = screen, onNavigate = { destination -> screen = destination })
             }
             if (updateAvailable && screen != Screen.SETTINGS) {
@@ -420,12 +428,13 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
 
 
 @Composable
-private fun HomeHub(onChess: () -> Unit, onCheckers: () -> Unit, onLearn: () -> Unit) {
+private fun HomeHub(onChess: () -> Unit, onCheckers: () -> Unit, onLearn: () -> Unit, onOnline: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("CHOOSE YOUR NEXT MOVE", color = Brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         GameTile("CHESS", "♞", "♟", "♜", onChess)
         GameTile("CHECKERS", "●", "◉", "●", onCheckers)
         PrimaryAction("Learning Centre", false, onLearn)
+        PrimaryAction("Online Play", false, onOnline)
         Text("Chess and Checkers progress is kept separately on this device.", color = Muted, fontSize = 12.sp)
     }
 }
@@ -434,6 +443,7 @@ private fun HomeHub(onChess: () -> Unit, onCheckers: () -> Unit, onLearn: () -> 
 private fun BottomNavigationBar(screen: Screen, onNavigate: (Screen) -> Unit) {
     val items = listOf(
         Screen.HOME to "Home",
+        Screen.ONLINE to "Online",
         Screen.STATS to "Stats",
         Screen.AWARDS to "Awards",
         Screen.PROFILE to "Profile",
