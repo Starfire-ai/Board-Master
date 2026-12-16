@@ -352,6 +352,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
                 selected = null
                 drawClaimed = false
                 drawOfferBy = null; agreedDraw = false; resignedBy = null
+                resultRecorded = false
+                prefs.edit().putBoolean("completed_recorded", false).apply()
                 saveGame()
             }
             OutlinedAction("Flip", enabled = true) { boardFlipped = !boardFlipped }
@@ -423,6 +425,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
                             positions.clear(); positions.add(imported)
                             moves.clear(); selected = null; promotionMove = null
                             drawClaimed = false; drawOfferBy = null; agreedDraw = false; resignedBy = null; flaggedOut = null
+                            resultRecorded = false
+                            prefs.edit().putBoolean("completed_recorded", false).apply()
                             whiteSeconds = selectedClock?.seconds ?: 0; blackSeconds = selectedClock?.seconds ?: 0
                             clockStarted = selectedClock != null
                             saveGame()
