@@ -34,9 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import com.boardmaster.app.BoardMasterSupabase
-import io.github.jan.supabase.gotrue.gotrue
-import io.github.jan.supabase.gotrue.currentSessionOrNull
+import com.boardmaster.app.BoardMasterAuthRepository
 import org.json.JSONObject
 
 private val OnlineInk = Color(0xFF080D1C)
@@ -54,7 +52,7 @@ fun OnlineLobbyScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val currentUserId = BoardMasterSupabase.client.gotrue.currentSessionOrNull()?.user?.id.orEmpty()
+    val currentUserId = BoardMasterAuthRepository().currentUserId().orEmpty()
     var inviteInput by remember { mutableStateOf("") }
     var gameType by remember { mutableStateOf("chess") }
     var variant by remember { mutableStateOf("standard") }
