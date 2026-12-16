@@ -1,6 +1,7 @@
 package com.boardmaster.app.draughts
 
 import com.boardmaster.app.settings.loadBoardPalette
+import com.boardmaster.app.records.LocalGameRecords
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,6 +74,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     var humanSide by remember { mutableStateOf(DraughtsSide.WHITE) }
     var aiLevel by remember { mutableStateOf(4) }
     var aiThinking by remember { mutableStateOf(false) }
+    var resultRecorded by remember { mutableStateOf(false) }
 
     val legal = position.legalMoves(rules)
     val selectedMoves = selected?.let { from -> legal.filter { it.from == from } }.orEmpty()
@@ -96,6 +98,31 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         else -> "Black to move"
     }
 
+    LaunchedEffect(gameOver) {
+        if (gameOver && !resultRecorded) {
+            val result = when {
+                resignedBy == DraughtsSide.WHITE -> "Black win"
+                resignedBy == DraughtsSide.BLACK -> "White win"
+                noMoves && position.sideToMove == DraughtsSide.WHITE -> "Black win"
+                noMoves && position.sideToMove == DraughtsSide.BLACK -> "White win"
+                else -> "Draw"
+            }
+            val finish = when {
+                resignedBy != null -> "Resignation"
+                noMoves -> "No legal moves"
+                repetitionDraw -> "Threefold repetition"
+                quietMoveDraw -> "Quiet-move rule"
+                agreedDraw -> "Agreement"
+                else -> "Draw"
+            }
+            LocalGameRecords.record(
+                context, "Checkers", rules.id, result, finish, moves.size,
+                if (vsAi) "AI" else "Local"
+            )
+            resultRecorded = true
+        }
+    }
+
     fun saveGame() {
         if (!settingsPrefs.getBoolean("save_local_history", true)) {
             prefs.edit().remove("positions").remove("moves").apply()
@@ -113,6 +140,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
         history.clear(); history.add(position)
         moves.clear(); selected = null; drawOfferBy = null
         agreedDraw = false; resignedBy = null; aiThinking = false
+        resultRecorded = false
         saveGame()
     }
 
