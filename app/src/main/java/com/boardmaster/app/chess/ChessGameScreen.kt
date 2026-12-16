@@ -74,6 +74,8 @@ fun ChessGameScreen(onBack: () -> Unit) {
     val palette = remember(context) { loadBoardPalette(context, "chess") }
     val prefs = remember(context) { context.getSharedPreferences("boardmaster_chess_local", 0) }
     val settingsPrefs = remember(context) { context.getSharedPreferences("boardmaster_settings", 0) }
+    val showLegalHints = settingsPrefs.getBoolean("show_legal_hints", true)
+    val showCoordinates = settingsPrefs.getBoolean("chess_coordinates", true)
     val restoredPositions = remember(prefs) {
         prefs.getString("positions", null)?.split('\n')
             ?.mapNotNull { fen -> runCatching { ChessPosition.fromFen(fen) }.getOrNull() }
@@ -247,7 +249,7 @@ fun ChessGameScreen(onBack: () -> Unit) {
                         val square = row * 8 + col
                         val piece = position.board[square]
                         val isSelected = selected == square
-                        val isTarget = selectedMoves.any { it.to == square }
+                        val isTarget = showLegalHints && selectedMoves.any { it.to == square }
                         val base = if ((row + col) % 2 == 0) palette.lightSquare else palette.darkSquare
                         val cellColor = when {
                             isSelected -> BoardSelected
@@ -280,11 +282,11 @@ fun ChessGameScreen(onBack: () -> Unit) {
                                 Box(Modifier.padding(18.dp).fillMaxSize()
                                     .background(Color(0x66708050), RoundedCornerShape(50)))
                             }
-                            if (displayCol == 0) {
+                            if (showCoordinates && displayCol == 0) {
                                 Text(('1' + row).toString(), color = Color(0xAA28352B),
                                     fontSize = 8.sp, modifier = Modifier.align(Alignment.TopStart).padding(2.dp))
                             }
-                            if (displayRow == 7) {
+                            if (showCoordinates && displayRow == 7) {
                                 Text(('a' + col).toString(), color = Color(0xAA28352B),
                                     fontSize = 8.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp))
                             }
