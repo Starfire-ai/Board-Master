@@ -11,5 +11,5 @@ major_version = 17
 
 [auth]
 enabled = true
-site_url = "com.boardmaster.app://auth-callback"
-additional_redirect_urls = ["com.boardmaster.app://auth-callback"]
+site_url = "boardmaster://auth-callback"
+additional_redirect_urls = ["boardmaster://auth-callback"]
