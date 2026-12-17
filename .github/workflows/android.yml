@@ -79,9 +79,9 @@ jobs:
           if-no-files-found: error
 
   android-ui-tests:
-    # macOS provides hardware-accelerated Android virtualization. The prior
-    # Linux TCG fallback repeatedly hung before instrumentation tests started.
-    runs-on: macos-14
+    # GitHub-hosted Linux runners expose KVM for hardware-accelerated Android
+    # emulation; avoid the unsupported TCG software-emulation fallback.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -105,6 +105,6 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           emulator-boot-timeout: 900
           script: gradle connectedDebugAndroidTest
