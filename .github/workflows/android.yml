@@ -80,6 +80,10 @@ jobs:
 
   android-ui-tests:
     runs-on: ubuntu-24.04
+    # Hosted runner has no KVM device in this environment. Explicitly allow
+    # Android Emulator's supported TCG software CPU emulation fallback.
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -104,5 +108,5 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 1200
           script: gradle connectedDebugAndroidTest
