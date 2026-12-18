@@ -15,6 +15,7 @@ import io.github.jan.supabase.auth.handleDeeplinks
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -881,18 +882,26 @@ private fun GameTile(
     rightPiece: String,
     onClick: () -> Unit
 ) {
+    val isChess = title.equals("CHESS", ignoreCase = true)
+    val accent = if (isChess) Color(0xFFE0B64C) else Color(0xFFE45A54)
+    val deep = if (isChess) Color(0xFF102D70) else Color(0xFF321B3D)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(172.dp)
+            .height(188.dp)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF163C9B), Color(0xFF07142F), Color(0xFF38220A))
+                    colors = listOf(
+                        Color(0xFF142D62),
+                        deep,
+                        Color(0xFF111A2E),
+                        if (isChess) Color(0xFF553C18) else Color(0xFF55242B)
+                    )
                 ),
-                RoundedCornerShape(22.dp)
+                RoundedCornerShape(24.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -900,21 +909,91 @@ private fun GameTile(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-            Text("PLAY  •  LEARN  •  IMPROVE", color = Color(0xFFF0C45A), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text("Tap to continue", color = Color(0xFFD6DEEF), fontSize = 11.sp)
+            Text(
+                if (isChess) "01  /  STRATEGY" else "02  /  TACTICS",
+                color = accent,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.8.sp
+            )
+            Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+            Text(
+                if (isChess) "Think ahead. Own the board." else "Read the board. Take control.",
+                color = Color(0xFFE2E8F5),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text("PLAY  •  LEARN  •  IMPROVE", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
         }
         Box(
             modifier = Modifier
-                .background(Color(0x332A64FF), RoundedCornerShape(18.dp))
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .size(142.dp)
+                .background(Color(0x332A64FF), RoundedCornerShape(20.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(leftPiece, color = Color(0xFFF4D27A), fontSize = 42.sp, fontWeight = FontWeight.Bold)
-                Text(emblem, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
-                Text(rightPiece, color = Color(0xFFCBD5E8), fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            BoardArtwork(isChess = isChess, accent = accent)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy((-8).dp)
+            ) {
+                Text(leftPiece, color = Color(0xFFF5D98F), fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                Text(emblem, color = Color.White, fontSize = 57.sp, fontWeight = FontWeight.Bold)
+                Text(rightPiece, color = Color(0xFFE7EAF2), fontSize = 25.sp, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+@Composable
+private fun BoardArtwork(isChess: Boolean, accent: Color) {
+    Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+        val count = 5
+        val cell = size.minDimension / count
+        val boardSize = cell * count
+        val left = (size.width - boardSize) / 2f
+        val top = (size.height - boardSize) / 2f
+        for (row in 0 until count) {
+            for (column in 0 until count) {
+                val light = (row + column) % 2 == 0
+                drawRect(
+                    color = if (light) Color(0xFFDFD0B4).copy(alpha = .34f) else Color(0xFF17243D).copy(alpha = .72f),
+                    topLeft = androidx.compose.ui.geometry.Offset(left + column * cell, top + row * cell),
+                    size = androidx.compose.ui.geometry.Size(cell, cell)
+                )
+            }
+        }
+        if (!isChess) {
+            val pieces = listOf(
+                Triple(0, 1, Color(0xFFE4B64C)),
+                Triple(1, 3, Color(0xFFE45A54)),
+                Triple(2, 0, Color(0xFFE4B64C)),
+                Triple(3, 2, Color(0xFFE45A54)),
+                Triple(4, 4, Color(0xFFE4B64C))
+            )
+            pieces.forEach { (row, column, color) ->
+                drawCircle(
+                    color = color,
+                    radius = cell * .31f,
+                    center = androidx.compose.ui.geometry.Offset(left + (column + .5f) * cell, top + (row + .5f) * cell)
+                )
+                drawCircle(
+                    color = Color(0xFF10182A).copy(alpha = .55f),
+                    radius = cell * .21f,
+                    center = androidx.compose.ui.geometry.Offset(left + (column + .5f) * cell, top + (row + .5f) * cell),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = cell * .055f)
+                )
+            }
+        } else {
+            drawCircle(
+                color = accent.copy(alpha = .78f),
+                radius = cell * .28f,
+                center = androidx.compose.ui.geometry.Offset(left + cell * 1.5f, top + cell * 3.5f)
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = .72f),
+                radius = cell * .24f,
+                center = androidx.compose.ui.geometry.Offset(left + cell * 3.5f, top + cell * 1.5f)
+            )
         }
     }
 }
