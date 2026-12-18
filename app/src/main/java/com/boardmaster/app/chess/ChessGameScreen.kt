@@ -268,8 +268,15 @@ fun ChessGameScreen(onBack: () -> Unit) {
             }) { Text(selectedClock?.label ?: "Untimed", color = ChessBrass, fontSize = 10.sp) }
             Text("CHESS · OFFLINE", color = ChessMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
-        Text(
-            when {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("MATCH STATUS", color = ChessBrass, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Text(
+                when {
                 checkmate -> if (position.whiteToMove) "Black wins by checkmate" else "White wins by checkmate"
                 flaggedOut == true -> "White ran out of time · Black wins"
                 flaggedOut == false -> "Black ran out of time · White wins"
@@ -287,7 +294,9 @@ fun ChessGameScreen(onBack: () -> Unit) {
             },
             color = if (gameOver || checked) ChessBrass else ChessPaper,
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold
-        )
+            )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerStrip(if (playAgainstAi && humanPlaysWhite) "BOARDMASTER" else "BLACK", !position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(blackSeconds) })
             PlayerStrip(if (playAgainstAi && !humanPlaysWhite) "BOARDMASTER" else "WHITE", position.whiteToMove, Modifier.weight(1f), selectedClock?.let { formatClock(whiteSeconds) })
