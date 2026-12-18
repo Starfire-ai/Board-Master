@@ -1,9 +1,10 @@
 package com.boardmaster.app
 
-import androidx.compose.ui.test.assertExists
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -17,10 +18,10 @@ class MainActivitySmokeTest {
 
     @Test
     fun openingScreenShowsOnlyTheTwoSupportedGames() {
-        composeRule.onNodeWithText("SELECT YOUR GAME").assertExists()
+        composeRule.onNodeWithText("SELECT YOUR GAME").assertIsDisplayed()
         composeRule.onNodeWithText("CHESS").assertExists()
         composeRule.onNodeWithText("CHECKERS").assertExists()
-        composeRule.onNodeWithText("GO").assertDoesNotExist()
+        composeRule.onAllNodesWithText("GO").assertCountEquals(0)
     }
 
     @Test
