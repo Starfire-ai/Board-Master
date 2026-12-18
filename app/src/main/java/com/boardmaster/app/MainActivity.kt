@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -950,7 +951,7 @@ private fun GameTile(
             BoardArtwork(isChess = isChess, accent = accent)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy((-8).dp)
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 Text(leftPiece, color = Color(0xFFF5D98F), fontSize = 29.sp, fontWeight = FontWeight.Bold)
                 Text(emblem, color = Color.White, fontSize = 57.sp, fontWeight = FontWeight.Bold)
