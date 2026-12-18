@@ -15,9 +15,14 @@ import io.github.jan.supabase.auth.handleDeeplinks
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -155,7 +161,8 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 Column(modifier = Modifier.weight(1f)) {
                     Text("BOARDMASTER", color = Brass, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text(
-                        when (screen) {
+                        Crossfade(targetState = screen, label = "boardmaster-screen-transition") { activeScreen ->
+                when (activeScreen) {
                             Screen.WELCOME -> "The strategy room."
                             Screen.CREATE_ACCOUNT -> "Create your account."
                             Screen.SIGN_IN -> "Welcome back."
@@ -363,6 +370,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                         showGameAccess = true
                     }
                     Spacer(modifier = Modifier.weight(0.6f))
+                }
                 }
             }
 
@@ -882,12 +890,20 @@ private fun GameTile(
     rightPiece: String,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) .985f else 1f,
+        animationSpec = spring(stiffness = 650f, dampingRatio = .78f),
+        label = "game-card-press"
+    )
     val isChess = title.equals("CHESS", ignoreCase = true)
     val accent = if (isChess) Color(0xFFE0B64C) else Color(0xFFE45A54)
     val deep = if (isChess) Color(0xFF102D70) else Color(0xFF321B3D)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .height(188.dp)
             .background(
                 Brush.linearGradient(
@@ -900,7 +916,7 @@ private fun GameTile(
                 ),
                 RoundedCornerShape(24.dp)
             )
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
