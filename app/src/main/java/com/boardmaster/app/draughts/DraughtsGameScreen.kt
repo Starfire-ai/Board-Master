@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -189,7 +190,16 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text("CHECKERS · ${rules.id.uppercase()}", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
-        Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("MATCH STATUS", color = DraughtsBrass, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = {
                 rules = when (rules.id) {
