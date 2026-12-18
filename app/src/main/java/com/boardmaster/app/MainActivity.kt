@@ -161,8 +161,7 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 Column(modifier = Modifier.weight(1f)) {
                     Text("BOARDMASTER", color = Brass, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Text(
-                        Crossfade(targetState = screen, label = "boardmaster-screen-transition") { activeScreen ->
-                when (activeScreen) {
+                        when (screen) {
                             Screen.WELCOME -> "The strategy room."
                             Screen.CREATE_ACCOUNT -> "Create your account."
                             Screen.SIGN_IN -> "Welcome back."
@@ -187,7 +186,8 @@ private fun BoardMasterRoot(authCallbackVersion: Int, openedFromAuthCallback: Bo
                 }
             }
 
-            when (screen) {
+            Crossfade(targetState = screen, label = "boardmaster-screen-transition") { activeScreen ->
+                when (activeScreen) {
                 Screen.WELCOME -> {
                     Text("Play first. Create an account when you need online features.", color = Muted, fontSize = 14.sp)
                     PrimaryAction("Continue as Guest", busy) {
