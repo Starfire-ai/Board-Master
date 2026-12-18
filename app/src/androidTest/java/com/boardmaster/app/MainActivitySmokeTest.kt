@@ -19,8 +19,8 @@ class MainActivitySmokeTest {
     @Test
     fun openingScreenShowsOnlyTheTwoSupportedGames() {
         composeRule.onNodeWithText("SELECT YOUR GAME").assertIsDisplayed()
-        composeRule.onNodeWithText("CHESS").assertExists()
-        composeRule.onNodeWithText("CHECKERS").assertExists()
+        composeRule.onNodeWithText("CHESS").assertIsDisplayed()
+        composeRule.onNodeWithText("CHECKERS").assertIsDisplayed()
         composeRule.onAllNodesWithText("GO").assertCountEquals(0)
     }
 
@@ -29,8 +29,8 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("CHESS").performClick()
         composeRule.onNodeWithText("Play as Guest").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("WHITE").assertExists()
-        composeRule.onNodeWithText("BLACK").assertExists()
+        composeRule.onNodeWithText("WHITE").assertIsDisplayed()
+        composeRule.onNodeWithText("BLACK").assertIsDisplayed()
     }
 
     @Test
@@ -39,7 +39,7 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("Play as Guest").performClick()
         composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Online").performClick()
-        composeRule.onNodeWithText("Sign in required").assertExists()
+        composeRule.onNodeWithText("Sign in required").assertIsDisplayed()
     }
 
     @Test
@@ -48,10 +48,10 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("Play as Guest").performClick()
         composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Learning Centre").performClick()
-        composeRule.onNodeWithText("Which piece moves in an L-shape?").assertExists()
+        composeRule.onNodeWithText("Which piece moves in an L-shape?").assertIsDisplayed()
         composeRule.onNodeWithText("Knight").performClick()
         composeRule.onNodeWithText("Check answer").performClick()
-        composeRule.onNodeWithText("Correct.").assertExists()
+        composeRule.onNodeWithText("Correct.").assertIsDisplayed()
     }
 
     @Test
@@ -60,9 +60,9 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("Play as Guest").performClick()
         composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("High-contrast board").assertExists()
-        composeRule.onNodeWithText("Game sounds").assertExists()
-        composeRule.onNodeWithText("Larger pieces and controls").assertExists()
+        composeRule.onNodeWithText("High-contrast board").assertIsDisplayed()
+        composeRule.onNodeWithText("Game sounds").assertIsDisplayed()
+        composeRule.onNodeWithText("Larger pieces and controls").assertIsDisplayed()
     }
 
     @Test
@@ -70,7 +70,7 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("CHECKERS").performClick()
         composeRule.onNodeWithText("Play as Guest").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("WHITE").assertExists()
-        composeRule.onNodeWithText("BLACK").assertExists()
+        composeRule.onNodeWithText("WHITE").assertIsDisplayed()
+        composeRule.onNodeWithText("BLACK").assertIsDisplayed()
     }
 }
