@@ -949,13 +949,17 @@ private fun GameTile(
             contentAlignment = Alignment.Center
         ) {
             BoardArtwork(isChess = isChess, accent = accent)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(0.dp)
-            ) {
-                Text(leftPiece, color = Color(0xFFF5D98F), fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                Text(emblem, color = Color.White, fontSize = 57.sp, fontWeight = FontWeight.Bold)
-                Text(rightPiece, color = Color(0xFFE7EAF2), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            if (isChess) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    Text(leftPiece, color = Color(0xFFF5D98F), fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                    Text(emblem, color = Color.White, fontSize = 57.sp, fontWeight = FontWeight.Bold)
+                    Text(rightPiece, color = Color(0xFFE7EAF2), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Text("◉", color = accent, fontSize = 76.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
