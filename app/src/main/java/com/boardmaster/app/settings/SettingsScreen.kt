@@ -73,8 +73,31 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) {
         Text("‹  BACK", color = SettingsBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
-        Text("Settings", color = SettingsText, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text("Manage your BoardMaster experience. Changes are saved on this device.", color = SettingsMuted, fontSize = 12.sp)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF142B58)),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    Modifier.size(54.dp).background(SettingsBrass.copy(alpha = .16f), RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("⚙", color = SettingsBrass, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("YOUR STRATEGY ROOM", color = SettingsBrass, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                    Text("Settings", color = SettingsText, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text("Make BoardMaster play your way.", color = SettingsMuted, fontSize = 11.sp)
+                }
+            }
+        }
+        Text("PREFERENCES & CONTROLS", color = SettingsBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text("Changes are saved on this device.", color = SettingsMuted, fontSize = 12.sp)
 
         SettingsSection("ACCOUNT", "Your BoardMaster identity and account access") {
             SettingsInfo("Account", "Sign-in, guest conversion and account security are managed from your Profile.")
@@ -199,10 +222,19 @@ fun SettingsScreen(onBack: () -> Unit) {
 
 @Composable
 private fun SettingsSection(title: String, subtitle: String, content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = SettingsPanel), shape = RoundedCornerShape(16.dp)) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = SettingsPanel),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().border(1.dp, SettingsBrass.copy(alpha = .16f), RoundedCornerShape(18.dp))
+    ) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, color = SettingsBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(subtitle, color = SettingsMuted, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Box(Modifier.size(width = 3.dp, height = 25.dp).background(SettingsBrass, RoundedCornerShape(4.dp)))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, color = SettingsBrass, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.15.sp)
+                    Text(subtitle, color = SettingsMuted, fontSize = 10.sp)
+                }
+            }
             content()
         }
     }
