@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -48,10 +49,18 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("Play as Guest").performClick()
         composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Learning Centre").performClick()
-        composeRule.onNodeWithText("Which piece moves in an L-shape?").assertIsDisplayed()
-        composeRule.onNodeWithText("Knight").performClick()
-        composeRule.onNodeWithText("Check answer").performClick()
-        composeRule.onNodeWithText("Correct.").assertIsDisplayed()
+        val question = composeRule.onNodeWithText("Which piece moves in an L-shape?")
+        question.performScrollTo()
+        question.assertIsDisplayed()
+        val knight = composeRule.onNodeWithText("Knight")
+        knight.performScrollTo()
+        knight.performClick()
+        val check = composeRule.onNodeWithText("Check answer")
+        check.performScrollTo()
+        check.performClick()
+        val feedback = composeRule.onNodeWithText("Correct.")
+        feedback.performScrollTo()
+        feedback.assertIsDisplayed()
     }
 
     @Test
@@ -60,9 +69,11 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("Play as Guest").performClick()
         composeRule.onNodeWithText("‹  BACK").performClick()
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("High-contrast board").assertIsDisplayed()
-        composeRule.onNodeWithText("Game sounds").assertIsDisplayed()
-        composeRule.onNodeWithText("Larger pieces and controls").assertIsDisplayed()
+        for (label in listOf("High-contrast board", "Game sounds", "Larger pieces and controls")) {
+            val preference = composeRule.onNodeWithText(label)
+            preference.performScrollTo()
+            preference.assertIsDisplayed()
+        }
     }
 
     @Test
