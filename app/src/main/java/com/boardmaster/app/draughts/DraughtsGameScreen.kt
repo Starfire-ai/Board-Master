@@ -6,6 +6,9 @@ import com.boardmaster.app.records.LocalGameRecords
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -181,143 +184,237 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹  BACK", color = DraughtsBrass, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
-            Spacer(Modifier.weight(1f))
-            Text("CHECKERS · ${rules.id.uppercase()}", color = DraughtsMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        }
-        Card(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)),
-            shape = RoundedCornerShape(16.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("MATCH STATUS", color = DraughtsBrass, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                Text(status, color = if (gameOver) DraughtsBrass else DraughtsPaper, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "‹  BACK",
+                color = DraughtsBrass,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = .8.sp,
+                modifier = Modifier.clickable(onClick = onBack).padding(vertical = 9.dp)
+            )
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("BOARDMASTER", color = DraughtsMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("DRAUGHTS  ·  ${rules.id.uppercase()}", color = DraughtsBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = {
-                rules = when (rules.id) {
-                    "english" -> DraughtsVariants.INTERNATIONAL
-                    "international" -> DraughtsVariants.RUSSIAN
-                    else -> DraughtsVariants.ENGLISH
+
+        Card(
+            modifier = Modifier.fillMaxWidth().border(1.dp, DraughtsBrass.copy(alpha = .28f), RoundedCornerShape(18.dp)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF111C32)),
+            shape = RoundedCornerShape(18.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier.background(DraughtsBrass.copy(alpha = .13f), RoundedCornerShape(12.dp)).padding(10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (gameOver) "♛" else "♟", color = DraughtsBrass, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
-                resetGame()
-            }) { Text(rules.id.uppercase(), color = DraughtsBrass) }
-            TextButton(onClick = { vsAi = !vsAi; resetGame() }) { Text(if (vsAi) "Two players" else "Play vs AI", color = DraughtsPaper) }
-            if (vsAi) {
-                TextButton(onClick = { aiLevel = if (aiLevel == 8) 1 else aiLevel + 1 }) { Text("AI $aiLevel", color = DraughtsMuted) }
-                TextButton(onClick = { humanSide = if (humanSide == DraughtsSide.WHITE) DraughtsSide.BLACK else DraughtsSide.WHITE; resetGame() }) {
-                    Text(if (humanSide == DraughtsSide.WHITE) "Play White" else "Play Black", color = DraughtsMuted)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        if (gameOver) "MATCH COMPLETE" else if (aiThinking) "COMPUTER TURN" else "MATCH IN PROGRESS",
+                        color = DraughtsBrass, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp
+                    )
+                    Text(status, color = DraughtsPaper, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (vsAi) {
+                    Text("AI\nLEVEL $aiLevel", color = DraughtsMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
             }
         }
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerLabel("BLACK", position.sideToMove == DraughtsSide.BLACK, Modifier.weight(1f))
             PlayerLabel("WHITE", position.sideToMove == DraughtsSide.WHITE, Modifier.weight(1f))
         }
-        Column(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-            for (row in 0 until position.size) {
-                Row(modifier = Modifier.weight(1f)) {
-                    for (col in 0 until position.size) {
-                        val boardRow = if (vsAi && humanSide == DraughtsSide.BLACK) position.size - 1 - row else row
-                        val boardCol = if (vsAi && humanSide == DraughtsSide.BLACK) position.size - 1 - col else col
-                        val square = boardRow * position.size + boardCol
-                        val playable = (boardRow + boardCol) % 2 == rules.darkSquareParity
-                        val piece = position.board[square]
-                        val isSelected = selected == square
-                        val isTarget = showLegalHints && selectedMoves.any { it.destination == square }
-                        val previousBoard = history.getOrNull(history.lastIndex - 1)?.board
-                        val isLastMoveSquare = highlightLastMove && previousBoard != null && previousBoard[square] != position.board[square]
-                        val colour = when {
-                            !playable -> palette.lightSquare
-                            isSelected -> DraughtsSelected
-                            isTarget -> DraughtsTarget
-                            isLastMoveSquare -> Color(0xFFD9A62E)
-                            else -> palette.darkSquare
-                        }
-                        Box(
-                            modifier = Modifier.weight(1f).aspectRatio(1f).background(colour)
-                                .clickable(enabled = playable && !gameOver && !aiThinking && (!vsAi || position.sideToMove == humanSide)) {
-                                    val chosen = selectedMoves.firstOrNull { it.destination == square }
-                                    when {
-                                        chosen != null -> play(chosen)
-                                        piece != '.' && piece.lowercaseChar() ==
-                                            if (position.sideToMove == DraughtsSide.WHITE) 'w' else 'b' -> selected = square
-                                        else -> selected = null
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (piece != '.') {
-                                val white = piece.lowercaseChar() == 'w'
+
+        Card(
+            modifier = Modifier.fillMaxWidth().border(1.dp, DraughtsBrass.copy(alpha = .42f), RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0C1425)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(7.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
+                    for (row in 0 until position.size) {
+                        Row(modifier = Modifier.weight(1f)) {
+                            for (col in 0 until position.size) {
+                                val boardRow = if (vsAi && humanSide == DraughtsSide.BLACK) position.size - 1 - row else row
+                                val boardCol = if (vsAi && humanSide == DraughtsSide.BLACK) position.size - 1 - col else col
+                                val square = boardRow * position.size + boardCol
+                                val playable = (boardRow + boardCol) % 2 == rules.darkSquareParity
+                                val piece = position.board[square]
+                                val isSelected = selected == square
+                                val isTarget = showLegalHints && selectedMoves.any { it.destination == square }
+                                val previousBoard = history.getOrNull(history.lastIndex - 1)?.board
+                                val isLastMoveSquare = highlightLastMove && previousBoard != null && previousBoard[square] != position.board[square]
+                                val lightSquare = if (highContrast) Color(0xFFF7F4EB) else palette.lightSquare
+                                val darkSquare = if (highContrast) Color(0xFF382B28) else palette.darkSquare
+                                val colour = when {
+                                    !playable -> lightSquare
+                                    isSelected -> DraughtsSelected
+                                    isTarget -> DraughtsTarget
+                                    isLastMoveSquare -> Color(0xFFB78A2B)
+                                    else -> darkSquare
+                                }
                                 Box(
-                                    modifier = Modifier.fillMaxSize(0.78f).background(
-                                        if (white) Color(0xFFF7F2E7) else Color(0xFF202A24),
-                                        CircleShape
-                                    ).padding(2.dp),
+                                    modifier = Modifier.weight(1f).aspectRatio(1f)
+                                        .background(colour)
+                                        .clickable(
+                                            enabled = playable && !gameOver && !aiThinking &&
+                                                (!vsAi || position.sideToMove == humanSide)
+                                        ) {
+                                            val chosen = selectedMoves.firstOrNull { it.destination == square }
+                                            when {
+                                                chosen != null -> play(chosen)
+                                                piece != '.' && piece.lowercaseChar() ==
+                                                    if (position.sideToMove == DraughtsSide.WHITE) 'w' else 'b' -> selected = square
+                                                else -> selected = null
+                                            }
+                                        },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        if (piece.isUpperCase()) "♛" else "●",
-                                        color = if (white) Color(0xFF29372E) else Color(0xFFF5F7FC),
-                                        fontSize = if (position.size == 10) 18.sp else 23.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    if (piece != '.') {
+                                        val white = piece.lowercaseChar() == 'w'
+                                        val outer = if (white) Color(0xFFF4E9D2) else Color(0xFF17202C)
+                                        val inner = if (white) Color(0xFFFFFCF4) else Color(0xFF26364A)
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(.82f)
+                                                .background(outer, CircleShape)
+                                                .border(1.dp, if (white) Color(0xFFB7A27C) else Color(0xFF65758A), CircleShape)
+                                                .padding(2.dp)
+                                                .background(inner, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (piece.isUpperCase()) {
+                                                Text("♛", color = if (white) Color(0xFF8D6420) else DraughtsBrass,
+                                                    fontSize = if (position.size == 10) 17.sp else 21.sp, fontWeight = FontWeight.Bold)
+                                            } else if (pieceStyle == "Letter") {
+                                                Text(if (white) "W" else "B", color = if (white) Color(0xFF344154) else DraughtsPaper,
+                                                    fontSize = if (position.size == 10) 12.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
+                                            }
+                                        }
+                                    } else if (isTarget) {
+                                        Box(
+                                            Modifier.fillMaxSize(.25f)
+                                                .background(Color(0xCCF4D47B), CircleShape)
+                                                .border(1.dp, Color(0xFF624715), CircleShape)
+                                        )
+                                    }
+                                    if (isSelected) {
+                                        Box(Modifier.fillMaxSize().border(2.dp, Color(0xFFFFE49A)))
+                                    }
                                 }
-                            } else if (isTarget) {
-                                Box(Modifier.fillMaxSize(0.25f).background(Color(0x99708050), CircleShape))
                             }
                         }
                     }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { resetGame() }, modifier = Modifier.weight(1f).height(if (largeControls) 58.dp else 48.dp), colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF080D1C))) {
-                Text("New game")
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(
+                onClick = { resetGame() },
+                modifier = Modifier.weight(1f).height(if (largeControls) 56.dp else 48.dp),
+                shape = RoundedCornerShape(13.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DraughtsBrass, contentColor = Color(0xFF101727))
+            ) {
+                Text("New game", fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = {
-                if (history.size > 1) {
-                    history.removeAt(history.lastIndex)
-                    position = history.last()
-                    if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
-                    selected = null; drawOfferBy = null; agreedDraw = false; resignedBy = null
-                    resultRecorded = false
-                    prefs.edit().putBoolean("completed_recorded", false).apply()
-                    saveGame()
-                }
-            }, enabled = history.size > 1 && !vsAi) { Text("Undo", color = DraughtsPaper) }
+            TextButton(
+                onClick = {
+                    if (history.size > 1) {
+                        history.removeAt(history.lastIndex)
+                        position = history.last()
+                        if (moves.isNotEmpty()) moves.removeAt(moves.lastIndex)
+                        selected = null; drawOfferBy = null; agreedDraw = false; resignedBy = null
+                        resultRecorded = false
+                        prefs.edit().putBoolean("completed_recorded", false).apply()
+                        saveGame()
+                    }
+                },
+                enabled = history.size > 1 && !vsAi
+            ) { Text("Undo", color = if (history.size > 1 && !vsAi) DraughtsPaper else DraughtsMuted) }
         }
+
         if (!gameOver) {
-            if (!vsAi) {
-                when {
-                    drawOfferBy == null -> TextButton(onClick = { drawOfferBy = position.sideToMove }) {
-                        Text("Offer draw", color = DraughtsPaper)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (!vsAi) {
+                        when {
+                            drawOfferBy == null -> TextButton(onClick = { drawOfferBy = position.sideToMove }) {
+                                Text("Offer draw", color = DraughtsPaper, fontSize = 12.sp)
+                            }
+                            drawOfferBy != position.sideToMove -> {
+                                TextButton(onClick = { agreedDraw = true }) { Text("Accept draw", color = DraughtsBrass, fontSize = 12.sp) }
+                                TextButton(onClick = { drawOfferBy = null }) { Text("Decline", color = DraughtsPaper, fontSize = 12.sp) }
+                            }
+                        }
+                    } else {
+                        Text("Offline computer opponent", color = DraughtsMuted, fontSize = 10.sp, modifier = Modifier.padding(start = 7.dp))
                     }
-                    drawOfferBy != position.sideToMove -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { agreedDraw = true }) { Text("Accept draw", color = DraughtsBrass) }
-                        TextButton(onClick = { drawOfferBy = null }) { Text("Decline draw", color = DraughtsPaper) }
-                    }
+                    TextButton(
+                        onClick = {
+                            if (settingsPrefs.getBoolean("confirm_resign", true)) confirmResign = true
+                            else resignedBy = position.sideToMove
+                        },
+                        enabled = !aiThinking && (!vsAi || position.sideToMove == humanSide)
+                    ) { Text("Resign", color = DraughtsMuted, fontSize = 12.sp) }
                 }
             }
-            TextButton(onClick = {
-                if (settingsPrefs.getBoolean("confirm_resign", true)) confirmResign = true
-                else resignedBy = position.sideToMove
-            }, enabled = !aiThinking && (!vsAi || position.sideToMove == humanSide)) { Text("Resign", color = DraughtsPaper) }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("MOVE HISTORY", color = DraughtsMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                Text(if (moves.isEmpty()) "Moves will appear here." else moves.takeLast(5).joinToString("   "), color = DraughtsPaper, fontSize = 12.sp)
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF111A2E)),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("MOVE HISTORY", color = DraughtsBrass, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text("${moves.size} moves", color = DraughtsMuted, fontSize = 10.sp)
+                }
+                Text(
+                    if (moves.isEmpty()) "Your moves will appear here." else moves.takeLast(8).joinToString("   ·   "),
+                    color = DraughtsPaper, fontSize = 12.sp, lineHeight = 18.sp
+                )
             }
         }
-        Text(if (vsAi) "Offline AI · Level $aiLevel · ${rules.id.replace('_', ' ')} rules" else "Local two-player · ${rules.id.replace('_', ' ')} rules", color = DraughtsMuted, fontSize = 11.sp)
+
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                if (vsAi) "OFFLINE AI  ·  LEVEL $aiLevel  ·  ${rules.id.uppercase()} RULES"
+                else "LOCAL TWO-PLAYER  ·  ${rules.id.uppercase()} RULES",
+                color = DraughtsMuted, fontSize = 9.sp, fontWeight = FontWeight.Medium, letterSpacing = .7.sp
+            )
+        }
     }
     if (confirmResign) {
         AlertDialog(
