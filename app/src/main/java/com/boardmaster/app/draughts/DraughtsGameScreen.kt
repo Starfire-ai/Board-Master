@@ -204,7 +204,7 @@ fun DraughtsGameScreen(onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("BOARDMASTER", color = DraughtsMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("DRAUGHTS  ·  ${rules.id.uppercase()}", color = DraughtsBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("BOARDMASTER CHECKERS", color = DraughtsBrass, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
 
